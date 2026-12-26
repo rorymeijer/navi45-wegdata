@@ -14,6 +14,8 @@ from pathlib import Path
 
 import valhalla
 
+import brommobiel
+
 HERE = Path(__file__).resolve().parent
 FORMAT_VERSION = 1
 # GitHub weigert release-bestanden vanaf 2 GiB.
@@ -37,6 +39,10 @@ def fetch(source, target):
 def build_tiles(region, work):
     pbf, config, tar = work / "source.osm.pbf", work / "valhalla.json", work / "tiles.tar"
     fetch(region["source"], pbf)
+    if "NL" in region["countryCodes"]:
+        adjusted = work / "brommobiel.osm.pbf"
+        print(f"Brommobielregels: {brommobiel.apply(pbf, adjusted)} wegen aangepast", flush=True)
+        adjusted.replace(pbf)
     with open(config, "w") as output:
         # Losse fiets- en voetpaden zijn verboden voor brommobielen en maken de download bijna twee keer zo groot.
         run("valhalla_build_config",
@@ -54,21 +60,33 @@ def build_tiles(region, work):
     return config, tar
 
 
-def check_route(region, config):
-    """Publiceer nooit wegdata waarmee de app geen route kan berekenen."""
+def find_route(actor, costing, points):
+    return json.loads(actor.route(json.dumps({
+        "locations": [{"lat": lat, "lon": lon, "search_cutoff": 2000} for lat, lon in points],
+        "costing": costing,
+        "costing_options": {costing: {"exclude_highways": True, "top_speed": 80, "fixed_speed": 45}},
+        "units": "kilometers",
+        "language": "nl-NL",
+    })))["trip"]
+
+
+def check_routes(region, config):
+    """Publiceer nooit wegdata waarmee de app geen route, of een verboden route, zou geven."""
     actor = valhalla.Actor(str(config))
     for costing in ("auto", "motor_scooter"):
-        answer = json.loads(actor.route(json.dumps({
-            "locations": [{"lat": lat, "lon": lon, "search_cutoff": 2000} for lat, lon in region["testRoute"]],
-            "costing": costing,
-            "costing_options": {costing: {"exclude_highways": True, "top_speed": 80, "fixed_speed": 45}},
-            "units": "kilometers",
-            "language": "nl-NL",
-        })))
-        summary = answer["trip"]["summary"]
+        summary = find_route(actor, costing, region["testRoute"])["summary"]
         if summary["length"] <= 0 or summary["has_highway"]:
             raise SystemExit(f"Testroute voor {region['id']} ({costing}) is niet bruikbaar: {summary}")
         print(f"Testroute {region['id']} ({costing}): {summary['length']} km")
+        for points in region.get("forbiddenRoutes", []):
+            try:
+                summary = find_route(actor, costing, points)["summary"]
+            except valhalla.ValhallaError as error:
+                if "No path" not in str(error):
+                    raise
+                print(f"Geen route bij {points} ({costing}), zoals het hoort")
+            else:
+                raise SystemExit(f"Verboden route bij {points} ({costing}): {summary}")
 
 
 def split(tar, region, out, base_url):
@@ -107,7 +125,7 @@ def main():
         shutil.rmtree(work, ignore_errors=True)
         work.mkdir(parents=True)
         config, tar = build_tiles(region, work.resolve())
-        check_route(region, config)
+        check_routes(region, config)
         catalog["regions"].append({
             "id": region["id"],
             "name": region["name"],

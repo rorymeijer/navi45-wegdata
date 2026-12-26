@@ -16,11 +16,22 @@ Voeg een regel toe aan `regions.json` en start de workflow. Het land verschijnt 
 - `source`: het `.osm.pbf`-bestand van https://download.geofabrik.de/europe.html
 - `testRoute`: start en bestemming binnen het land. Lukt deze route niet, dan wordt er niets gepubliceerd.
 
+- `forbiddenRoutes` (mag ontbreken): ritten die alleen over een verboden weg kunnen, zoals Middelburg–Terneuzen
+  door de Westerscheldetunnel. Vindt Valhalla daar toch een route, dan wordt er niets gepubliceerd.
+
 Let op:
 
 - Ritten over de grens werken nog niet: elk land is een los wegennet.
 - Splits Duitsland en Frankrijk in deelgebieden. Geef die een eigen `id`, zoals `de-nw`.
 - In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_build_elevation`). Die zit er nog niet in.
+
+## Regels voor brommobielen
+
+`brommobiel.py` past de Nederlandse regels toe voordat de wegdata wordt gemaakt. Autowegen, wegen met bord C9 en fiets- en
+voetpaden gaan dicht. Wegen waar alleen bromfietsen niet mogen rijden, blijven open. De regels gelden alleen voor Nederland;
+zoek ze voor elk nieuw land apart uit.
+
+Testen: `python tests/test_brommobiel.py`
 
 ## Zelf draaien
 

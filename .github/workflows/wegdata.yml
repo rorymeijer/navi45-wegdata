@@ -20,6 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - run: python tests/test_brommobiel.py
       - name: Versie bepalen
         run: echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: Wegdata maken
