@@ -27,6 +27,11 @@ class BrommobielTest(unittest.TestCase):
         result = translate({"highway": "primary", "traffic_sign": "NL:C9", "microcar": "yes"})
         self.assertEqual((result["motorcar"], result["moped"]), ("yes", "yes"))
 
+    def test_veerboot_is_geen_tolweg(self):
+        self.assertEqual(translate({"route": "ferry", "toll": "yes"}), {"route": "ferry"})
+        self.assertIsNone(translate({"route": "ferry"}))
+        self.assertIsNone(translate({"route": "bus", "toll": "yes"}))
+
     def test_andere_borden_en_gewone_wegen_blijven_gelijk(self):
         for tags in ({"highway": "tertiary"}, {"highway": "primary", "traffic_sign": "NL:C15"},
                      {"highway": "primary", "traffic_sign": "BE:C9"}, {"highway": "service", "access": "private"}):

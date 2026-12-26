@@ -19,8 +19,14 @@ SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 
 
 def translate(tags):
-    """Geeft de aangepaste tags van een weg, of None als er niets verandert."""
+    """Geeft de aangepaste tags van een weg of veerboot, of None als er niets verandert."""
     result = dict(tags)
+    if "highway" not in tags:
+        # Een veerkaartje telt in de kaart als tol. De app mijdt tolwegen, en dan is Texel onbereikbaar.
+        if tags.get("route") == "ferry" and "toll" in tags:
+            del result["toll"]
+            return result
+        return None
     microcar = tags.get("microcar")
     if microcar not in ALLOWED and is_forbidden(tags):
         # Alleen auto en bromfiets dicht: zo blijft de weg bestaan en telt hij mee als afslag op een rotonde.
@@ -48,7 +54,7 @@ def apply(source, target):
     with osmium.SimpleWriter(str(target), overwrite=True) as writer:
         ways = (osmium.FileProcessor(str(source))
                 .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
-                .with_filter(osmium.filter.KeyFilter("highway"))
+                .with_filter(osmium.filter.KeyFilter("highway", "route"))
                 .handler_for_filtered(writer))
         for way in ways:
             tags = translate({tag.k: tag.v for tag in way.tags})
