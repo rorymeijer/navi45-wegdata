@@ -158,32 +158,39 @@ def check_routes(region_tiles, config, tiles, work):
     """Test elke rit met precies de landen die een gebruiker ervoor downloadt."""
     routes = json.loads((HERE / "routes.json").read_text())
     problems = []
-    for expected, group in ((True, routes["possible"]), (False, routes["forbidden"])):
-        for route in group:
-            if not set(route["regions"]) <= set(region_tiles):
-                continue
-            folder = work / "check"
-            shutil.rmtree(folder, ignore_errors=True)
-            for name in set().union(*(region_tiles[region] for region in route["regions"])):
-                (folder / name).parent.mkdir(parents=True, exist_ok=True)
-                (folder / name).hardlink_to(tiles / name)
-            settings = json.loads(config.read_text())
-            settings["mjolnir"]["tile_dir"] = str(folder)
-            settings["mjolnir"].pop("tile_extract", None)
-            check_config = work / "check.json"
-            check_config.write_text(json.dumps(settings))
-            actor = valhalla.Actor(str(check_config))
-            for costing in ("auto", "motor_scooter"):
-                try:
-                    summary = find_route(actor, costing, route["points"])["summary"]
-                    result = f"{summary['length']:.1f} km"
-                    good = expected and not summary["has_highway"] and 0 < summary["length"] <= route["maxKilometers"]
-                except Exception as error:  # pyvalhalla heeft per versie een andere foutklasse
-                    result = str(error)
-                    good = not expected and "No path" in result
-                print(f"{'goed' if good else 'FOUT'}: {route['name']} ({costing}): {result}", flush=True)
-                if not good:
-                    problems.append(f"{route['name']} ({costing}): {result}")
+    for route in routes["possible"] + routes["detour"]:
+        if not set(route["regions"]) <= set(region_tiles):
+            continue
+        folder = work / "check"
+        shutil.rmtree(folder, ignore_errors=True)
+        for name in set().union(*(region_tiles[region] for region in route["regions"])):
+            (folder / name).parent.mkdir(parents=True, exist_ok=True)
+            (folder / name).hardlink_to(tiles / name)
+        settings = json.loads(config.read_text())
+        settings["mjolnir"]["tile_dir"] = str(folder)
+        settings["mjolnir"].pop("tile_extract", None)
+        check_config = work / "check.json"
+        check_config.write_text(json.dumps(settings))
+        actor = valhalla.Actor(str(check_config))
+
+        lengths, answers = [], []
+        for costing in ("auto", "motor_scooter"):
+            try:
+                summary = find_route(actor, costing, route["points"])["summary"]
+                answers.append(f"{costing} {summary['length']:.1f} km" + (" SNELWEG" if summary["has_highway"] else ""))
+                if not summary["has_highway"]:
+                    lengths.append(summary["length"])
+            except Exception as error:  # pyvalhalla heeft per versie een andere foutklasse
+                answers.append(f"{costing}: {error}")
+        # De app vraagt beide op en kiest de beste. Een te korte route betekent dat er een verboden weg in zit.
+        if "minKilometers" in route:
+            good = min(lengths, default=route["minKilometers"]) >= route["minKilometers"]
+        else:
+            good = min(lengths, default=float("inf")) <= route["maxKilometers"]
+        line = f"{route['name']}: {', '.join(answers)}"
+        print(f"{'goed' if good else 'FOUT'}: {line}", flush=True)
+        if not good:
+            problems.append(line)
     return problems
 
 

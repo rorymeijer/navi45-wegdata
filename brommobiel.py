@@ -36,6 +36,9 @@ def translate(tags, country):
             return result
         return None
 
+    if country == "nl" and tags["highway"] == "service":
+        # Op de veerhavens, zoals in Den Helder, staan de opstelstroken als tolweg in de kaart.
+        result.pop("toll", None)
     microcar = tags.get("microcar")
     if microcar in ALLOWED:
         result["motorcar"] = result["moped"] = microcar

@@ -35,6 +35,8 @@ class BrommobielTest(unittest.TestCase):
 
     def test_veerboot_is_geen_tolweg(self):
         self.assertEqual(translate({"route": "ferry", "toll": "yes"}, "nl"), {"route": "ferry"})
+        self.assertEqual(translate({"highway": "service", "toll": "yes"}, "nl"), {"highway": "service"})
+        self.assertIsNone(translate({"highway": "primary", "toll": "yes"}, "nl"))
         self.assertIsNone(translate({"route": "ferry"}, "nl"))
         self.assertIsNone(translate({"route": "bus", "toll": "yes"}, "nl"))
 
