@@ -1,0 +1,32 @@
+name: Wegdata vergelijken
+on:
+  push:
+    branches: [claude/vergelijk-wegdata]
+permissions:
+  contents: read
+jobs:
+  vergelijk:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {naam: klein, fiets: "False", voet: "False"}
+          - {naam: fiets, fiets: "True", voet: "False"}
+          - {naam: volledig, fiets: "True", voet: "True"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -r requirements.txt
+      - name: Bouwen
+        run: |
+          curl -sfL -o nl.pbf https://download.geofabrik.de/europe/netherlands-latest.osm.pbf
+          valhalla_build_config --mjolnir-tile-dir $PWD/tiles --mjolnir-tile-extract $PWD/tiles.tar --mjolnir-admin $PWD/admin.sqlite \
+            --mjolnir-include-bicycle ${{ matrix.fiets }} --mjolnir-include-pedestrian ${{ matrix.voet }} > c.json
+          valhalla_build_admins -c c.json nl.pbf > log 2>&1
+          valhalla_build_tiles -c c.json nl.pbf >> log 2>&1
+          valhalla_build_extract -c c.json >> log 2>&1
+          ls -l tiles.tar
+      - name: Routes
+        run: python test/vergelijk.py c.json 2>&1 | grep -E 'UIT|Error'
