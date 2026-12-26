@@ -9,35 +9,30 @@ De workflow *Wegdata maken* draait elke maand. Je kunt hem ook zelf starten via 
 GitHub zet een maandelijkse taak uit als er 60 dagen niets in de
 repository verandert; je krijgt daar een mail over en kunt hem met één klik weer aanzetten.
 
+Alle landen worden samen gemaakt, want alleen dan werken ritten over de grens. In de app downloadt iemand per land.
+Mislukt de workflow meteen bij het downloaden, start hem dan opnieuw: Geofabrik weigert soms een GitHub-computer.
+
 ## Een land toevoegen
 
-Voeg een regel toe aan `regions.json` en start de workflow. Het land verschijnt zonder app-update in Navi45.
+1. Voeg het land toe aan `regions.json`. `source` is de naam op https://download.geofabrik.de/europe.html
+2. Voeg in `routes.json` minstens één rit in het land toe, en één over de grens. Ritten onder `forbidden` mogen juist
+   geen route geven. Klopt een rit niet, dan wordt er niets gepubliceerd.
+3. Zoek de regels voor brommobielen in dat land op en verwerk ze in `brommobiel.py`.
+4. Start de workflow. Het land verschijnt zonder app-update in Navi45.
 
-- `source`: het `.osm.pbf`-bestand van https://download.geofabrik.de/europe.html
-- `testRoute`: start en bestemming binnen het land. Lukt deze route niet, dan wordt er niets gepubliceerd.
-
-- `forbiddenRoutes` (mag ontbreken): ritten die alleen over een verboden weg kunnen, zoals Middelburg–Terneuzen
-  door de Westerscheldetunnel. Vindt Valhalla daar toch een route, dan wordt er niets gepubliceerd.
-
-Let op:
-
-- Ritten over de grens werken nog niet: elk land is een los wegennet.
-- Splits Duitsland en Frankrijk in deelgebieden. Geef die een eigen `id`, zoals `de-nw`.
-- In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_build_elevation`). Die zit er nog niet in.
+In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_build_elevation`). Die zit er nog niet in.
 
 ## Regels voor brommobielen
 
-`brommobiel.py` past de Nederlandse regels toe voordat de wegdata wordt gemaakt. Autowegen, wegen met bord C9 en fiets- en
-voetpaden gaan dicht. Wegen waar alleen bromfietsen niet mogen rijden, blijven open. De regels gelden alleen voor Nederland;
-zoek ze voor elk nieuw land apart uit.
-
+`brommobiel.py` past de regels toe voordat de wegdata wordt gemaakt. Bovenaan dat bestand staan de regels en de bronnen.
 Testen: `python tests/test_brommobiel.py`
 
 ## Zelf draaien
 
 ```sh
+brew install osmium-tool # op Linux: apt install osmium-tool
 pip install -r requirements.txt
-python build.py --version test --base-url https://example.com
+python build.py --version test --base-url https://example.com --only nl,be,de
 ```
 
 ## Licentie van de data

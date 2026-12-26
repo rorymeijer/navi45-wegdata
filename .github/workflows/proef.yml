@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        landen: ["nl,be,lu", "li,ch,at", "nl,be,lu,de,fr,at,ch,li,mc,ad,pt,es,it"]
+        landen: ["nl,be,de", "nl,be,lu,de,fr,at,ch,li,mc,ad,pt,es,it"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

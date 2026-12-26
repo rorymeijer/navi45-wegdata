@@ -1,24 +1,32 @@
-"""Vertaalt de Nederlandse regels voor brommobielen naar toegang die Valhalla begrijpt.
+"""Vertaalt de regels voor brommobielen naar toegang die Valhalla begrijpt.
 
 Valhalla kent geen brommobiel. Navi45 vraagt routes op als auto en als bromfiets, en geen van beide klopt:
-- een auto mag op een autoweg en voorbij bord C9, een brommobiel niet;
+- een auto mag op een autoweg en voorbij een bord voor langzaam verkeer, een brommobiel niet;
 - een bromfiets moet vaak naar het fietspad, terwijl een brommobiel op de rijbaan moet blijven.
 
-Bronnen:
-- https://www.rijksoverheid.nl/themas/verkeer-en-vervoer/voertuigen-op-de-weg/bromfiets/brommobiel
-- https://www.anwb.nl/juridisch-advies/in-het-verkeer/verkeersregels/bijzondere-regels-voor-brommobiel-en-canta
+Overal: geen autosnelweg, autoweg, fietspad of voetpad.
+- Nederland: ook verboden voorbij bord C9. Een verbod voor alleen bromfietsen geldt niet voor een brommobiel.
+  https://www.anwb.nl/juridisch-advies/in-het-verkeer/verkeersregels/bijzondere-regels-voor-brommobiel-en-canta
+- Duitsland: autowegen zijn alleen voor voertuigen die harder kunnen dan 60 km/u (StVO § 18). Zeichen 255 geldt voor
+  Krafträder, Kleinkrafträder en Mofas, dus niet voor een vierwieler.
+  https://www.gesetze-im-internet.de/stvo_2013/
+- België: een lichte vierwieler is een bromfiets klasse B (wegcode art. 2.17). Autowegen zijn verboden voor bromfietsen
+  (art. 22.1) en bord C9 dus ook. https://codex.vlaanderen.be/PrintDocument.ashx?id=1023782
+- Andere landen: niet apart nagezocht. Daar geldt een verbod voor bromfietsen voor de zekerheid ook voor brommobielen.
 """
 import re
 
 import osmium
 
-ALLOWED = {"yes", "designated", "permissive"}
+ALLOWED = {"yes", "designated", "permissive", "destination"}
 FORBIDDEN = {"no", "private", "restricted", "agricultural", "forestry"}
 PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
+# In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
+MOPED_BAN_IS_SEPARATE = {"nl", "de"}
 
 
-def translate(tags):
+def translate(tags, country):
     """Geeft de aangepaste tags van een weg of veerboot, of None als er niets verandert."""
     result = dict(tags)
     if "highway" not in tags:
@@ -27,37 +35,59 @@ def translate(tags):
             del result["toll"]
             return result
         return None
+
     microcar = tags.get("microcar")
-    if microcar not in ALLOWED and is_forbidden(tags):
+    if microcar in ALLOWED:
+        result["motorcar"] = result["moped"] = microcar
+    elif is_forbidden(tags, country):
         # Alleen auto en bromfiets dicht: zo blijft de weg bestaan en telt hij mee als afslag op een rotonde.
         result["motorcar"] = result["moped"] = result["mofa"] = "no"
-    elif microcar in ALLOWED:
-        result["motorcar"] = result["moped"] = "yes"
     else:
-        # Een verbod of verplicht fietspad voor bromfietsen geldt niet voor een brommobiel.
         for key in ("moped", "mofa"):
             result.pop(key, None)
     return None if result == dict(tags) else result
 
 
-def is_forbidden(tags):
+def is_forbidden(tags, country):
     if tags.get("microcar") in FORBIDDEN or tags.get("motorroad") == "yes" or tags["highway"] in PATHS:
         return True
-    # Alleen Nederlandse borden: in België betekent C9 iets anders.
+    if country not in MOPED_BAN_IS_SEPARATE:
+        return tags.get("moped") == "no"
+    if country != "nl":
+        return False
+    # Bord C9 staat vaak alleen als deze verboden in de kaart. Zonder het landbouwverbod gaat het om een verplicht fietspad.
+    if tags.get("agricultural") == "no" and tags.get("moped") == "no":
+        return True
     return any(key.startswith("traffic_sign") and "NL:" in value.upper() and SIGN_C9.search(value)
                for key, value in tags.items())
 
 
-def apply(source, target):
-    """Schrijft de kaart opnieuw weg en geeft het aantal aangepaste wegen terug."""
+def ways(source):
+    return (osmium.FileProcessor(str(source))
+            .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+            .with_filter(osmium.filter.KeyFilter("highway", "route")))
+
+
+def own_rules(source, country):
+    """Wegen waar de regels van dit land anders uitpakken dan elders. Op de grens staan ze ook in de kaart van het buurland."""
+    found = set()
+    for way in ways(source):
+        tags = {tag.k: tag.v for tag in way.tags}
+        if translate(tags, country) != translate(tags, None):
+            found.add(way.id)
+    return found
+
+
+def apply(source, target, country, neighbours=None):
+    """Schrijft de kaart opnieuw weg en geeft het aantal aangepaste wegen terug.
+
+    `neighbours` geeft per weg-id het land waarvan de regels gelden, voor wegen die in meer dan één kaart staan.
+    """
     changed = 0
     with osmium.SimpleWriter(str(target), overwrite=True) as writer:
-        ways = (osmium.FileProcessor(str(source))
-                .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
-                .with_filter(osmium.filter.KeyFilter("highway", "route"))
-                .handler_for_filtered(writer))
-        for way in ways:
-            tags = translate({tag.k: tag.v for tag in way.tags})
+        for way in ways(source).handler_for_filtered(writer):
+            owner = (neighbours or {}).get(way.id, country)
+            tags = translate({tag.k: tag.v for tag in way.tags}, owner)
             if tags is None:
                 writer.add(way)
             else:

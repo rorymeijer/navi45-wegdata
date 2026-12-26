@@ -41,7 +41,7 @@ def run(*command, stdout=None):
 
 
 def fetch(url, target):
-    run("curl", "-fsSL", "--retry", "8", "--retry-all-errors", "--retry-delay", "15", "-o", target, url)
+    run("curl", "-fsSL", "--retry", "30", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
 def prepare_map(regions, work):
@@ -55,13 +55,23 @@ def prepare_map(regions, work):
         print(f"{region['id']}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
         raw.unlink()
         filtered.append(small)
-    merged, final = work / "merged.osm.pbf", work / "roads.osm.pbf"
-    run("osmium", "merge", "--no-progress", "--overwrite", "-o", merged, *filtered)
-    for file in filtered:
+    # Op de grens overlappen de kaarten. Laat dan het land met eigen regels voorgaan, zodat een weg overal gelijk is.
+    neighbours = {}
+    for region, small in zip(regions, filtered):
+        if region["id"] in brommobiel.MOPED_BAN_IS_SEPARATE:
+            neighbours.update(dict.fromkeys(brommobiel.own_rules(small, region["id"]), region["id"]))
+    adjusted = []
+    for region, small in zip(regions, filtered):
+        adjusted.append(work / f"{region['id']}-brommobiel.osm.pbf")
+        changed = brommobiel.apply(small, adjusted[-1], region["id"], neighbours)
+        small.unlink()
+        print(f"{region['id']}: brommobielregels toegepast op {changed} wegen", flush=True)
+
+    merged = work / "roads.osm.pbf"
+    run("osmium", "merge", "--no-progress", "--overwrite", "-o", merged, *adjusted)
+    for file in adjusted:
         file.unlink()
-    print(f"Brommobielregels: {brommobiel.apply(merged, final)} wegen aangepast", flush=True)
-    merged.unlink()
-    return final
+    return merged
 
 
 def build_tiles(pbf, work):
