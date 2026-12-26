@@ -58,7 +58,7 @@ def prepare_map(regions, work):
     # Op de grens overlappen de kaarten. Laat dan het land met eigen regels voorgaan, zodat een weg overal gelijk is.
     neighbours = {}
     for region, small in zip(regions, filtered):
-        if region["id"] in brommobiel.MOPED_BAN_IS_SEPARATE:
+        if region["id"] in brommobiel.OWN_RULES:
             neighbours.update(dict.fromkeys(brommobiel.own_rules(small, region["id"]), region["id"]))
     adjusted = []
     for region, small in zip(regions, filtered):

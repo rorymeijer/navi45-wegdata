@@ -12,7 +12,12 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
   https://www.gesetze-im-internet.de/stvo_2013/
 - België: een lichte vierwieler is een bromfiets klasse B (wegcode art. 2.17). Autowegen zijn verboden voor bromfietsen
   (art. 22.1) en bord C9 dus ook. https://codex.vlaanderen.be/PrintDocument.ashx?id=1023782
-- Andere landen: niet apart nagezocht. Daar geldt een verbod voor bromfietsen voor de zekerheid ook voor brommobielen.
+- Italië: ook geen strade a scorrimento veloce en tangenziali. Die staan als `trunk` in de kaart, vaak zonder `motorroad`.
+  https://www.lautomobile.aci.it/come-fare-per/microcar-chi-puo-guidarle-dove-e-come/
+- Spanje: geen autopistas en autovías, dus geen extra regel nodig.
+  https://www.motor16.com/legislacion/microcoches-normativa-carretera-permiso-am/
+- Andere landen: niet nagezocht. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
+  voor brommobielen.
 """
 import re
 
@@ -24,6 +29,7 @@ PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 # In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it"}
 
 
 def translate(tags, country):
@@ -53,6 +59,8 @@ def translate(tags, country):
 
 def is_forbidden(tags, country):
     if tags.get("microcar") in FORBIDDEN or tags.get("motorroad") == "yes" or tags["highway"] in PATHS:
+        return True
+    if country == "it" and tags["highway"] in ("trunk", "trunk_link"):
         return True
     if country not in MOPED_BAN_IS_SEPARATE:
         return tags.get("moped") == "no"

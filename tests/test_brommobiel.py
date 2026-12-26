@@ -29,6 +29,10 @@ class BrommobielTest(unittest.TestCase):
         self.assert_closed("be", **road)
         self.assert_closed("es", **road)
 
+    def test_italiaanse_snelle_wegen(self):
+        self.assert_closed("it", highway="trunk")
+        self.assertIsNone(translate({"highway": "trunk"}, "fr"))
+
     def test_uitzondering_voor_brommobielen(self):
         result = translate({"highway": "primary", "traffic_sign": "NL:C9", "microcar": "yes"}, "nl")
         self.assertEqual((result["motorcar"], result["moped"]), ("yes", "yes"))
