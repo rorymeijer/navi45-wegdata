@@ -1,0 +1,9 @@
+[
+  {
+    "id": "nl",
+    "name": "Nederland",
+    "countryCodes": ["NL"],
+    "source": "https://download.geofabrik.de/europe/netherlands-latest.osm.pbf",
+    "testRoute": [[52.3676, 4.9041], [52.0907, 5.1214]]
+  }
+]

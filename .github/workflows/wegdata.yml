@@ -1,0 +1,43 @@
+name: Wegdata maken
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 2 * *" # Elke maand op de 2e
+
+permissions:
+  contents: write
+
+concurrency: wegdata
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Versie bepalen
+        run: echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+      - name: Wegdata maken
+        run: |
+          python build.py --version "$VERSION" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
+      - name: Online zetten
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Als concept beginnen: de app ziet de release pas als alle bestanden er staan.
+          gh release create "$VERSION" --draft --title "Wegdata $VERSION" \
+            --notes "Wegdata voor Navi45. © OpenStreetMap-bijdragers, beschikbaar onder de Open Database License (ODbL)."
+          gh release upload "$VERSION" dist/*
+          gh release edit "$VERSION" --draft=false --latest
+      - name: Oude versies opruimen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 50 --exclude-drafts --json tagName --jq '.[3:][].tagName' |
+            xargs -r -I{} gh release delete {} --yes --cleanup-tag

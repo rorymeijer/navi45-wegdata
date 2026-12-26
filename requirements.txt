@@ -1,0 +1,2 @@
+# Niet nieuwer dan de Valhalla in valhalla-mobile 0.6.6 (3.9.2): de app moet de bestanden kunnen lezen.
+pyvalhalla==3.9.1
