@@ -1,0 +1,38 @@
+name: Proef zonder publicatie
+
+on:
+  push:
+    branches: [claude/brommobielregels]
+    paths: [build.py, brommobiel.py, regions.json, routes.json, .github/workflows/proef.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  proef:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      matrix:
+        landen: ["nl,be,lu", "li,ch,at", "nl,be,lu,de,fr,at,ch,li,mc,ad,pt,es,it"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install -r requirements.txt
+          python tests/test_brommobiel.py
+      - name: Meten
+        run: |
+          (while true; do echo "$(date -u +%H:%M:%S) $(df --output=used,avail -BG / | tail -1) mem $(free -m | awk '/Mem/{print $3}')" >> /tmp/gebruik; sleep 30; done) &
+          python build.py --version proef --base-url https://example.com --only "${{ matrix.landen }}" > /tmp/log 2>&1 && ok=0 || ok=1
+          grep -vE '^20[0-9]{2}-|\[0m' /tmp/log | tail -150
+          echo "== piek schijf en geheugen"; sort -k2 -V /tmp/gebruik | tail -1; sort -k5 -n /tmp/gebruik | tail -1
+          [ $ok = 0 ] || tail -25 /tmp/log
+          exit $ok

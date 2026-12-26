@@ -1,0 +1,26 @@
+{
+  "possible": [
+    {"name": "Amsterdam - Utrecht", "regions": ["nl"], "points": [[52.3676, 4.9041], [52.0907, 5.1214]], "maxKilometers": 60},
+    {"name": "Texel - Den Helder", "regions": ["nl"], "points": [[53.0550, 4.7970], [52.9563, 4.7600]], "maxKilometers": 40},
+    {"name": "Antwerpen - Gent", "regions": ["be"], "points": [[51.2194, 4.4025], [51.0543, 3.7174]], "maxKilometers": 90},
+    {"name": "Luxemburg - Echternach", "regions": ["lu"], "points": [[49.6116, 6.1319], [49.8117, 6.4217]], "maxKilometers": 60},
+    {"name": "Keulen - Bonn", "regions": ["de"], "points": [[50.9375, 6.9603], [50.7374, 7.0982]], "maxKilometers": 50},
+    {"name": "Lyon - Vienne", "regions": ["fr"], "points": [[45.7640, 4.8357], [45.5255, 4.8743]], "maxKilometers": 60},
+    {"name": "Salzburg - Hallein", "regions": ["at"], "points": [[47.8095, 13.0550], [47.6833, 13.0967]], "maxKilometers": 35},
+    {"name": "Bern - Thun", "regions": ["ch"], "points": [[46.9480, 7.4474], [46.7580, 7.6280]], "maxKilometers": 50},
+    {"name": "Vaduz - Schaan", "regions": ["li"], "points": [[47.1410, 9.5209], [47.1650, 9.5087]], "maxKilometers": 10},
+    {"name": "Monaco - Fontvieille", "regions": ["mc"], "points": [[43.7400, 7.4290], [43.7290, 7.4170]], "maxKilometers": 8},
+    {"name": "Andorra la Vella - Ordino", "regions": ["ad"], "points": [[42.5063, 1.5218], [42.5562, 1.5332]], "maxKilometers": 20},
+    {"name": "Porto - Braga", "regions": ["pt"], "points": [[41.1579, -8.6291], [41.5454, -8.4265]], "maxKilometers": 90},
+    {"name": "Sevilla - Utrera", "regions": ["es"], "points": [[37.3891, -5.9845], [37.1850, -5.7810]], "maxKilometers": 70},
+    {"name": "Bologna - Modena", "regions": ["it"], "points": [[44.4949, 11.3426], [44.6471, 10.9252]], "maxKilometers": 70},
+    {"name": "Breda - Antwerpen", "regions": ["nl", "be"], "points": [[51.5865, 4.7760], [51.2194, 4.4025]], "maxKilometers": 90},
+    {"name": "Enschede - Gronau", "regions": ["nl", "de"], "points": [[52.2215, 6.8937], [52.2120, 7.0230]], "maxKilometers": 25},
+    {"name": "Straatsburg - Offenburg", "regions": ["fr", "de"], "points": [[48.5734, 7.7521], [48.4730, 7.9440]], "maxKilometers": 45},
+    {"name": "Vaduz - Buchs", "regions": ["li", "ch"], "points": [[47.1410, 9.5209], [47.1670, 9.4780]], "maxKilometers": 20},
+    {"name": "Nice - Monaco", "regions": ["fr", "mc"], "points": [[43.7102, 7.2620], [43.7400, 7.4290]], "maxKilometers": 40}
+  ],
+  "forbidden": [
+    {"name": "Middelburg - Terneuzen (Westerscheldetunnel)", "regions": ["nl"], "points": [[51.4988, 3.6109], [51.3350, 3.8280]]}
+  ]
+}
