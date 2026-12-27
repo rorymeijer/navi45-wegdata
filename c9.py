@@ -19,8 +19,8 @@ import brommobiel
 
 LIST = Path(__file__).resolve().parent / "c9-wegen.csv"
 NAME_KEYS = ("name", "ref", "official_name", "alt_name", "bridge:name", "tunnel:name", "int_ref", "nat_ref")
-# Een buurt telt pas als er meer is dan erven en parkeerplaatsen.
-MINOR = {"service", "track"}
+# Alleen deze wegen maken een buurt. Erven, parkeerplaatsen en losse stukjes van de grote weg zelf tellen niet.
+LOCAL = {"residential", "living_street", "unclassified", "tertiary"}
 SMALLEST_AREA = 200
 
 
@@ -105,7 +105,7 @@ def closed_ways(source, listed=None):
             parent.setdefault(node, node)
         for node in nodes[1:]:
             parent[find(node)] = find(nodes[0])
-        if tags["highway"] not in MINOR:
+        if tags["highway"] in LOCAL:
             open_ways.append(nodes)
     missing = sorted(set(listed) - found)
     if missing:

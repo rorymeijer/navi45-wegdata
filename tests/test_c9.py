@@ -52,9 +52,10 @@ class C9Test(unittest.TestCase):
         village = {3: ([2, 9, 10, 17], {"highway": "residential"})}
         self.assertEqual(closed_ways(self.map(village), {1: {"N1"}}), set())
 
-    def test_erf_houdt_de_weg_niet_open(self):
-        yard = {3: ([2, 9, 10, 17], {"highway": "service"})}
-        self.assertEqual(closed_ways(self.map(yard), {1: {"N1"}}), {1})
+    def test_erf_of_los_stuk_hoofdweg_houdt_de_weg_niet_open(self):
+        for kind in ("service", "primary", "secondary_link"):
+            stub = {3: ([2, 9, 10, 17], {"highway": kind})}
+            self.assertEqual(closed_ways(self.map(stub), {1: {"N1"}}), {1})
 
     def test_kortste_verbinding_blijft_open(self):
         areas = {1: ("buurt", "stad"), 3: ("buurt", "dorp"), 5: ("buurt", "stad")}
