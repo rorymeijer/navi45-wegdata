@@ -60,7 +60,7 @@ jobs:
           [ $ok = 0 ] || tail -50 bouw.log
           exit $ok
       - name: Online zetten
-        if: steps.eerder.outputs.klaar != 'ja' && inputs.publiceren != false
+        if: steps.eerder.outputs.klaar != 'ja' && (github.event_name == 'schedule' || inputs.publiceren)
         run: |
           # Als concept beginnen: de app ziet de release pas als alle bestanden er staan.
           gh release create "$VERSION" --draft --title "Wegdata $VERSION" \
@@ -68,7 +68,7 @@ jobs:
           gh release upload "$VERSION" dist/*
           gh release edit "$VERSION" --draft=false --latest
       - name: Oude versies opruimen
-        if: steps.eerder.outputs.klaar != 'ja' && inputs.publiceren != false
+        if: steps.eerder.outputs.klaar != 'ja' && (github.event_name == 'schedule' || inputs.publiceren)
         run: |
           gh release list --limit 50 --exclude-drafts --json tagName --jq '.[3:][].tagName' |
             xargs -r -I{} gh release delete {} --yes --cleanup-tag
