@@ -165,7 +165,8 @@ def find_route(actor, costing, points):
     return json.loads(actor.route(json.dumps({
         "locations": [{"lat": lat, "lon": lon, "search_cutoff": 2000} for lat, lon in points],
         "costing": costing,
-        "costing_options": {costing: {"exclude_highways": True, "exclude_tolls": True, "top_speed": 80, "fixed_speed": 45}},
+        "costing_options": {costing: {"exclude_highways": True, "exclude_tolls": True, "top_speed": 80, "fixed_speed": 45,
+                                        "disable_hierarchy_pruning": True}},
         "units": "kilometers",
         "language": "nl-NL",
     })))["trip"]
@@ -186,6 +187,8 @@ def check_routes(country_tiles, config, tiles, work):
         settings = json.loads(config.read_text())
         settings["mjolnir"]["tile_dir"] = str(folder)
         settings["mjolnir"].pop("tile_extract", None)
+        # Zelfde grens als in de app. Zonder deze instelling slaat Valhalla kleine wegen over en rijdt een brommobiel ver om.
+        settings["service_limits"]["max_distance_disable_hierarchy_culling"] = 300_000
         check_config = work / "check.json"
         check_config.write_text(json.dumps(settings))
         actor = valhalla.Actor(str(check_config))
@@ -201,7 +204,7 @@ def check_routes(country_tiles, config, tiles, work):
                 answers.append(f"{costing}: {error}")
         # De app vraagt beide op en kiest de beste. Een te korte route betekent dat er een verboden weg in zit.
         if "minKilometers" in route:
-            good = min(lengths, default=route["minKilometers"]) >= route["minKilometers"]
+            good = route["minKilometers"] <= min(lengths, default=route["minKilometers"]) <= route["maxKilometers"]
         else:
             good = min(lengths, default=float("inf")) <= route["maxKilometers"]
         line = f"{route['name']}: {', '.join(answers)}"

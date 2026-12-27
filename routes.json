@@ -1,6 +1,7 @@
 {
   "possible": [
     {"name": "Amsterdam - Utrecht", "countries": ["nl"], "points": [[52.3676, 4.9041], [52.0907, 5.1214]], "maxKilometers": 60},
+    {"name": "Utrecht - Eindhoven", "countries": ["nl"], "points": [[52.0907, 5.1214], [51.4416, 5.4697]], "maxKilometers": 110},
     {"name": "Texel - Den Helder", "countries": ["nl"], "points": [[53.0550, 4.7970], [52.9563, 4.7600]], "maxKilometers": 40},
     {"name": "Antwerpen - Gent", "countries": ["be"], "points": [[51.2194, 4.4025], [51.0543, 3.7174]], "maxKilometers": 90},
     {"name": "Luxemburg - Echternach", "countries": ["lu"], "points": [[49.6116, 6.1319], [49.8117, 6.4217]], "maxKilometers": 60},
@@ -26,6 +27,6 @@
     {"name": "Nice - Monaco", "countries": ["fr", "mc"], "points": [[43.7102, 7.2620], [43.7400, 7.4290]], "maxKilometers": 40}
   ],
   "detour": [
-    {"name": "Middelburg - Terneuzen (niet door de Westerscheldetunnel)", "countries": ["nl"], "points": [[51.4988, 3.6109], [51.3350, 3.8280]], "minKilometers": 150}
+    {"name": "Middelburg - Terneuzen (niet door de Westerscheldetunnel)", "countries": ["nl"], "points": [[51.4988, 3.6109], [51.3350, 3.8280]], "minKilometers": 150, "maxKilometers": 200}
   ]
 }
