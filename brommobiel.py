@@ -16,7 +16,11 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
   https://www.lautomobile.aci.it/come-fare-per/microcar-chi-puo-guidarle-dove-e-come/
 - Spanje: geen autopistas en autovías, dus geen extra regel nodig.
   https://www.motor16.com/legislacion/microcoches-normativa-carretera-permiso-am/
-- Andere landen: niet nagezocht. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
+- Zwitserland: Autobahn en Autostrasse alleen voor voertuigen die minstens 80 km/u kunnen (VRV art. 35). Autostrassen
+  staan als `motorroad` in de kaart, dus geen extra regel nodig. https://www.lexfind.ch/tolv/260244/de
+- Portugal: geen autoestrada en geen vias reservadas a automóveis e motociclos (Código da Estrada art. 72 en 75).
+  Ook die horen als `motorroad` in de kaart te staan.
+- Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
 import re
