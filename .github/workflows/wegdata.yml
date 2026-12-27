@@ -48,17 +48,24 @@ jobs:
           pip install -r requirements.txt
           python tests/test_brommobiel.py
           echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
-      - name: Wegdata maken
+      - name: Kaarten ophalen en voorbereiden
+        if: steps.eerder.outputs.klaar != 'ja'
+        timeout-minutes: 90
+        env:
+          LANDEN: ${{ inputs.landen }}
+        run: |
+          python build.py --step map --version "$VERSION" --only "$LANDEN" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
+      - name: Wegennet maken en controleren
         if: steps.eerder.outputs.klaar != 'ja'
         env:
           LANDEN: ${{ inputs.landen }}
         run: |
-          python build.py --version "$VERSION" --only "$LANDEN" \
-            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION" > bouw.log 2>&1 && ok=0 || ok=1
           # Valhalla logt tienduizenden regels; toon alleen het verloop, en bij een fout ook het einde.
-          grep -vE '^20[0-9]{2}-|\[0m' bouw.log | tail -200
-          [ $ok = 0 ] || tail -50 bouw.log
-          exit $ok
+          set -o pipefail
+          python build.py --step network --version "$VERSION" --only "$LANDEN" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION" 2>&1 |
+            tee bouw.log | grep --line-buffered -vE '^20[0-9]{2}-.*(INFO|WARN|DEBUG)|\[0m' || { tail -50 bouw.log; exit 1; }
       - name: Online zetten
         if: steps.eerder.outputs.klaar != 'ja' && (github.event_name == 'schedule' || inputs.publiceren)
         run: |

@@ -10,6 +10,7 @@ import json
 import shutil
 import subprocess
 import tarfile
+import time
 from pathlib import Path
 
 import shapely
@@ -36,12 +37,13 @@ KEEP = [
 
 
 def run(*command, stdout=None):
-    print("+", *command, flush=True)
+    print(time.strftime("%H:%M:%S"), "+", *command, flush=True)
     subprocess.run([str(part) for part in command], check=True, stdout=stdout)
 
 
 def fetch(url, target):
-    run("curl", "-fsSL", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
+    # Zonder snelheidsgrens blijft een vastgelopen download eindeloos hangen.
+    run("curl", "-fsSL", "--connect-timeout", "30", "--speed-limit", "10000", "--speed-time", "60", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
 def prepare_map(countries, work):
@@ -72,7 +74,6 @@ def prepare_map(countries, work):
     run("osmium", "merge", "--no-progress", "--overwrite", "-o", merged, *adjusted)
     for file in adjusted:
         file.unlink()
-    return merged
 
 
 def build_tiles(pbf, work):
@@ -91,14 +92,20 @@ def build_tiles(pbf, work):
     return config, tiles
 
 
+def poly_path(area, work):
+    return work / f"{area.replace('/', '-')}.poly"
+
+
+def fetch_borders(countries, work):
+    for country in countries:
+        for download in country["downloads"]:
+            for area in download["areas"]:
+                fetch(f"{GEOFABRIK}/{area}.poly", poly_path(area, work))
+
+
 def border(download, work):
     """De grens van een download, samengesteld uit een of meer gebieden van Geofabrik."""
-    areas = []
-    for area in download["areas"]:
-        path = work / f"{area.replace('/', '-')}.poly"
-        fetch(f"{GEOFABRIK}/{area}.poly", path)
-        areas.append(read_poly(path))
-    return shapely.union_all(areas)
+    return shapely.union_all([read_poly(poly_path(area, work)) for area in download["areas"]])
 
 
 def read_poly(path):
@@ -210,6 +217,7 @@ def main():
     parser.add_argument("--version", required=True, help="versie van de wegdata, bijvoorbeeld 2027.01.02")
     parser.add_argument("--base-url", required=True, help="adres waar de bestanden online komen te staan")
     parser.add_argument("--only", help="alleen deze landen, bijvoorbeeld nl,be,lu")
+    parser.add_argument("--step", choices=["map", "network"], help="alleen de kaart voorbereiden, of daarmee verdergaan")
     parser.add_argument("--work", type=Path, default=Path("work"))
     parser.add_argument("--out", type=Path, default=Path("dist"))
     args = parser.parse_args()
@@ -218,12 +226,17 @@ def main():
     if args.only:
         countries = [country for country in countries if country["country"] in args.only.split(",")]
     work, out = args.work.resolve(), args.out.resolve()
-    for folder in (work, out):
-        shutil.rmtree(folder, ignore_errors=True)
-        folder.mkdir(parents=True)
+    if args.step != "network":
+        for folder in (work, out):
+            shutil.rmtree(folder, ignore_errors=True)
+            folder.mkdir(parents=True)
+        fetch_borders(countries, work)
+        prepare_map(countries, work)
+        if args.step == "map":
+            return
 
     borders = {download["id"]: border(download, work) for country in countries for download in country["downloads"]}
-    config, tiles = build_tiles(prepare_map(countries, work), work)
+    config, tiles = build_tiles(work / "roads.osm.pbf", work)
     boxes = {str(path.relative_to(tiles)): tile_box(str(path.relative_to(tiles))) for path in sorted(tiles.rglob("*.gph"))}
     download_tiles = {}
     for name, area in borders.items():
