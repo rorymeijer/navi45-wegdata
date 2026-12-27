@@ -1,0 +1,7 @@
+# Alleen wat een route kan gebruiken. Fiets- en voetpaden zijn verboden voor brommobielen.
+w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link
+w/highway=unclassified,residential,living_street,service,road,track
+w/route=ferry
+r/type=restriction,connectivity
+r/type=restriction:*
+r/admin_level=2,4

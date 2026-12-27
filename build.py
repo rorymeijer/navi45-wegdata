@@ -25,15 +25,6 @@ FORMAT_VERSION = 1
 MAX_PART_BYTES = 500_000_000
 CHUNK = 4 * 1024 * 1024
 TILE_DEGREES = {0: 4.0, 1: 1.0, 2: 0.25}
-# Alleen wat een route kan gebruiken. Fiets- en voetpaden zijn verboden voor brommobielen.
-KEEP = [
-    "w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link",
-    "w/highway=unclassified,residential,living_street,service,road,track",
-    "w/route=ferry",
-    "r/type=restriction,connectivity",
-    "r/type=restriction:*",
-    "r/admin_level=2,4",
-]
 
 
 def run(*command, stdout=None):
@@ -46,17 +37,26 @@ def fetch(url, target):
     run("curl", "-fsSL", "--connect-timeout", "30", "--speed-limit", "10000", "--speed-time", "60", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
-def prepare_map(countries, work):
+def fetch_roads(country, work, cache):
+    """Geeft de wegen van een land. Een eerder bewaarde kaart hoeft niet opnieuw bij Geofabrik te worden gehaald."""
+    code = country["country"]
+    roads = cache / f"{code}.osm.pbf"
+    if roads.exists():
+        print(f"{code}: bewaarde kaart gebruikt", flush=True)
+        return roads
+    raw, small = work / "raw.osm.pbf", work / "small.osm.pbf"
+    fetch(f"{GEOFABRIK}/{country['source']}-latest.osm.pbf", raw)
+    run("osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, "--expressions", HERE / "wegen.txt", raw)
+    print(f"{code}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
+    raw.unlink()
+    # Pas verplaatsen als het bestand compleet is, zodat er nooit een half bestand wordt bewaard.
+    shutil.move(small, roads)
+    return roads
+
+
+def prepare_map(countries, work, cache):
     """Downloadt elk land, houdt alleen de wegen over en voegt alles samen tot één kaart."""
-    filtered = {}
-    for country in countries:
-        code = country["country"]
-        raw, small = work / "raw.osm.pbf", work / f"{code}.osm.pbf"
-        fetch(f"{GEOFABRIK}/{country['source']}-latest.osm.pbf", raw)
-        run("osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, raw, *KEEP)
-        print(f"{code}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
-        raw.unlink()
-        filtered[code] = small
+    filtered = {country["country"]: fetch_roads(country, work, cache) for country in countries}
 
     # Op de grens overlappen de kaarten. Laat dan het land met eigen regels voorgaan, zodat een weg overal gelijk is.
     neighbours = {}
@@ -67,7 +67,6 @@ def prepare_map(countries, work):
     for code, small in filtered.items():
         adjusted.append(work / f"{code}-brommobiel.osm.pbf")
         changed = brommobiel.apply(small, adjusted[-1], code, neighbours)
-        small.unlink()
         print(f"{code}: brommobielregels toegepast op {changed} wegen", flush=True)
 
     merged = work / "roads.osm.pbf"
@@ -219,6 +218,7 @@ def main():
     parser.add_argument("--only", help="alleen deze landen, bijvoorbeeld nl,be,lu")
     parser.add_argument("--step", choices=["map", "network"], help="alleen de kaart voorbereiden, of daarmee verdergaan")
     parser.add_argument("--work", type=Path, default=Path("work"))
+    parser.add_argument("--cache", type=Path, default=Path("kaarten"), help="map met opgehaalde kaarten; leegmaken om te verversen")
     parser.add_argument("--out", type=Path, default=Path("dist"))
     args = parser.parse_args()
 
@@ -230,8 +230,9 @@ def main():
         for folder in (work, out):
             shutil.rmtree(folder, ignore_errors=True)
             folder.mkdir(parents=True)
+        args.cache.mkdir(parents=True, exist_ok=True)
         fetch_borders(countries, work)
-        prepare_map(countries, work)
+        prepare_map(countries, work, args.cache.resolve())
         if args.step == "map":
             return
 

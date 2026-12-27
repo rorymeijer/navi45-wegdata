@@ -47,15 +47,30 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           pip install -r requirements.txt
           python tests/test_brommobiel.py
+          echo "MAAND=$(date -u +%Y.%m)" >> "$GITHUB_ENV"
           echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+      # Elke maand nieuwe kaarten. Binnen de maand hergebruiken, ook na een mislukte run: dat spaart Geofabrik.
+      - name: Bewaarde kaarten terugzetten
+        if: steps.eerder.outputs.klaar != 'ja'
+        uses: actions/cache/restore@v4
+        with:
+          path: kaarten
+          key: kaarten-${{ hashFiles('wegen.txt') }}-${{ env.MAAND }}-${{ github.run_id }}
+          restore-keys: kaarten-${{ hashFiles('wegen.txt') }}-${{ env.MAAND }}-
       - name: Kaarten ophalen en voorbereiden
         if: steps.eerder.outputs.klaar != 'ja'
-        timeout-minutes: 90
+        timeout-minutes: 240
         env:
           LANDEN: ${{ inputs.landen }}
         run: |
           python build.py --step map --version "$VERSION" --only "$LANDEN" \
             --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
+      - name: Kaarten bewaren
+        if: always() && steps.eerder.outputs.klaar != 'ja' && hashFiles('kaarten/*.pbf') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: kaarten
+          key: kaarten-${{ hashFiles('wegen.txt') }}-${{ env.MAAND }}-${{ github.run_id }}
       - name: Wegennet maken en controleren
         if: steps.eerder.outputs.klaar != 'ja'
         env:
