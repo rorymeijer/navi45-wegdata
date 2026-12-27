@@ -3,6 +3,7 @@
     {"name": "Amsterdam - Utrecht", "countries": ["nl"], "points": [[52.3676, 4.9041], [52.0907, 5.1214]], "maxKilometers": 60},
     {"name": "Utrecht - Eindhoven", "countries": ["nl"], "points": [[52.0907, 5.1214], [51.4416, 5.4697]], "maxKilometers": 110},
     {"name": "Texel - Den Helder", "countries": ["nl"], "points": [[53.0550, 4.7970], [52.9563, 4.7600]], "maxKilometers": 40},
+    {"name": "Kootwijkerbroek - Rhenen (langs de N310 met bord C9)", "countries": ["nl"], "points": [[52.19909, 5.70298], [51.939342, 5.611885]], "maxKilometers": 60},
     {"name": "Antwerpen - Gent", "countries": ["be"], "points": [[51.2194, 4.4025], [51.0543, 3.7174]], "maxKilometers": 90},
     {"name": "Luxemburg - Echternach", "countries": ["lu"], "points": [[49.6116, 6.1319], [49.8117, 6.4217]], "maxKilometers": 60},
     {"name": "Keulen - Bonn", "countries": ["de"], "points": [[50.9375, 6.9603], [50.7374, 7.0982]], "maxKilometers": 50},

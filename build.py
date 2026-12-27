@@ -17,6 +17,7 @@ import shapely
 import valhalla
 
 import brommobiel
+import c9
 
 HERE = Path(__file__).resolve().parent
 GEOFABRIK = "https://download.geofabrik.de/europe"
@@ -58,15 +59,16 @@ def prepare_map(countries, work, cache):
     """Downloadt elk land, houdt alleen de wegen over en voegt alles samen tot één kaart."""
     filtered = {country["country"]: fetch_roads(country, work, cache) for country in countries}
 
+    closed = c9.closed_ways(filtered["nl"]) if "nl" in filtered else set()
     # Op de grens overlappen de kaarten. Laat dan het land met eigen regels voorgaan, zodat een weg overal gelijk is.
     neighbours = {}
     for code, small in filtered.items():
         if code in brommobiel.OWN_RULES:
-            neighbours.update(dict.fromkeys(brommobiel.own_rules(small, code), code))
+            neighbours.update(dict.fromkeys(brommobiel.own_rules(small, code, closed if code == "nl" else ()), code))
     adjusted = []
     for code, small in filtered.items():
         adjusted.append(work / f"{code}-brommobiel.osm.pbf")
-        changed = brommobiel.apply(small, adjusted[-1], code, neighbours)
+        changed = brommobiel.apply(small, adjusted[-1], code, neighbours, closed)
         print(f"{code}: brommobielregels toegepast op {changed} wegen", flush=True)
 
     merged = work / "roads.osm.pbf"

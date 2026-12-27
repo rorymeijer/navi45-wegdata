@@ -90,20 +90,21 @@ def ways(source):
             .with_filter(osmium.filter.KeyFilter("highway", "route")))
 
 
-def own_rules(source, country):
+def own_rules(source, country, closed=()):
     """Wegen waar de regels van dit land anders uitpakken dan elders. Op de grens staan ze ook in de kaart van het buurland."""
     found = set()
     for way in ways(source):
         tags = {tag.k: tag.v for tag in way.tags}
-        if translate(tags, country) != translate(tags, None):
+        if way.id in closed or translate(tags, country) != translate(tags, None):
             found.add(way.id)
     return found
 
 
-def apply(source, target, country, neighbours=None):
+def apply(source, target, country, neighbours=None, closed=()):
     """Schrijft de kaart opnieuw weg en geeft het aantal aangepaste wegen terug.
 
     `neighbours` geeft per weg-id het land waarvan de regels gelden, voor wegen die in meer dan één kaart staan.
+    `closed` zijn de Nederlandse wegen die volgens c9.py dicht moeten.
     """
     changed = 0
     with osmium.SimpleWriter(str(target), overwrite=True) as writer:
@@ -111,7 +112,10 @@ def apply(source, target, country, neighbours=None):
             original = {tag.k: tag.v for tag in way.tags}
             if is_useless(original):
                 continue
-            tags = translate(original, (neighbours or {}).get(way.id, country))
+            rules = (neighbours or {}).get(way.id, country)
+            tags = translate(original, rules)
+            if rules == "nl" and way.id in closed:
+                tags = {**(tags or original), "motorcar": "no", "moped": "no", "mofa": "no"}
             if tags is None:
                 writer.add(way)
             else:

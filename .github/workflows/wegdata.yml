@@ -46,7 +46,7 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           pip install -r requirements.txt
-          python tests/test_brommobiel.py
+          python -m unittest discover -s tests
           echo "MAAND=$(date -u +%Y.%m)" >> "$GITHUB_ENV"
           echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
       # Elke maand nieuwe kaarten. Binnen de maand hergebruiken, ook na een mislukte run: dat spaart Geofabrik.
