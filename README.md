@@ -27,7 +27,12 @@ In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_bui
 ## Regels voor brommobielen
 
 `brommobiel.py` past de regels toe voordat de wegdata wordt gemaakt. Bovenaan dat bestand staan de regels en de bronnen.
-Testen: `python tests/test_brommobiel.py`
+Testen: `python -m unittest discover -s tests`
+
+`c9-wegen.csv` bevat Nederlandse wegen met bord C9 die in OpenStreetMap nog open staan, met per weg de bron en de datum.
+`c9.py` zet ze dicht, behalve als een buurt daardoor onbereikbaar wordt. Een weg die niet meer bestaat of anders heet,
+wordt overgeslagen en staat in het logboek. Verwijder een regel uit de lijst als het bord er niet meer staat.
+`vergelijk_c9.py` zoekt welke borden nog ontbreken in een gemaakte kaart.
 
 ## Zelf draaien
 
@@ -40,3 +45,8 @@ python build.py --version test --base-url https://example.com --only nl,be,de
 ## Licentie van de data
 
 © OpenStreetMap-bijdragers, beschikbaar onder de [Open Database License](https://www.openstreetmap.org/copyright).
+
+`c9-wegen.csv` is samengesteld met gegevens van:
+
+- [NDW, verkeersborden](https://docs.ndw.nu/en/data-uitwisseling/interface-beschrijvingen/verkeersborden-api/)
+- [Provincie Gelderland, geslotenverklaringen op provinciale wegen](https://data.overheid.nl/dataset/6304-verkeer--gesloten-verklaringen-op-provinciale-wegen--provincie-gelderland) (publiek domein)
