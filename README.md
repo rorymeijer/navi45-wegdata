@@ -9,12 +9,14 @@ De workflow *Wegdata maken* draait elke maand. Je kunt hem ook zelf starten via 
 GitHub zet een maandelijkse taak uit als er 60 dagen niets in de
 repository verandert; je krijgt daar een mail over en kunt hem met één klik weer aanzetten.
 
-Alle landen worden samen gemaakt, want alleen dan werken ritten over de grens. In de app downloadt iemand per land.
+Alle landen worden samen gemaakt, want alleen dan werken ritten over de grens. In de app downloadt iemand per land;
+Duitsland en Frankrijk zijn verdeeld in landsdelen, omdat ze anders te groot zijn voor een telefoon.
 Mislukt de workflow meteen bij het downloaden, start hem dan opnieuw: Geofabrik weigert soms een GitHub-computer.
 
 ## Een land toevoegen
 
-1. Voeg het land toe aan `regions.json`. `source` is de naam op https://download.geofabrik.de/europe.html
+1. Voeg het land toe aan `regions.json`. `source` en `areas` zijn de namen op https://download.geofabrik.de/europe.html
+   Een download mag uit meerdere gebieden bestaan.
 2. Voeg in `routes.json` minstens één rit in het land toe, en één over de grens. Ritten onder `detour` moeten juist
    omrijden, omdat de kortste weg verboden is. Klopt een rit niet, dan wordt er niets gepubliceerd.
 3. Zoek de regels voor brommobielen in dat land op en verwerk ze in `brommobiel.py`.

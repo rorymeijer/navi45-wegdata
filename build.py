@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maakt de wegdata voor Navi45: één wegennet voor alle landen, verdeeld in een download per land.
+"""Maakt de wegdata voor Navi45: één wegennet voor alle landen, verdeeld in downloads per land of landsdeel.
 
 Voorbeeld:
   python build.py --version 2027.01.02 --base-url https://github.com/rorymeijer/navi45-wegdata/releases/download/2027.01.02
@@ -44,28 +44,29 @@ def fetch(url, target):
     run("curl", "-fsSL", "--retry", "30", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
-def prepare_map(regions, work):
+def prepare_map(countries, work):
     """Downloadt elk land, houdt alleen de wegen over en voegt alles samen tot één kaart."""
-    filtered = []
-    for region in regions:
-        raw, small = work / "raw.osm.pbf", work / f"{region['id']}.osm.pbf"
-        fetch(f"{GEOFABRIK}/{region['source']}-latest.osm.pbf", raw)
-        fetch(f"{GEOFABRIK}/{region['source']}.poly", work / f"{region['id']}.poly")
+    filtered = {}
+    for country in countries:
+        code = country["country"]
+        raw, small = work / "raw.osm.pbf", work / f"{code}.osm.pbf"
+        fetch(f"{GEOFABRIK}/{country['source']}-latest.osm.pbf", raw)
         run("osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, raw, *KEEP)
-        print(f"{region['id']}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
+        print(f"{code}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
         raw.unlink()
-        filtered.append(small)
+        filtered[code] = small
+
     # Op de grens overlappen de kaarten. Laat dan het land met eigen regels voorgaan, zodat een weg overal gelijk is.
     neighbours = {}
-    for region, small in zip(regions, filtered):
-        if region["id"] in brommobiel.OWN_RULES:
-            neighbours.update(dict.fromkeys(brommobiel.own_rules(small, region["id"]), region["id"]))
+    for code, small in filtered.items():
+        if code in brommobiel.OWN_RULES:
+            neighbours.update(dict.fromkeys(brommobiel.own_rules(small, code), code))
     adjusted = []
-    for region, small in zip(regions, filtered):
-        adjusted.append(work / f"{region['id']}-brommobiel.osm.pbf")
-        changed = brommobiel.apply(small, adjusted[-1], region["id"], neighbours)
+    for code, small in filtered.items():
+        adjusted.append(work / f"{code}-brommobiel.osm.pbf")
+        changed = brommobiel.apply(small, adjusted[-1], code, neighbours)
         small.unlink()
-        print(f"{region['id']}: brommobielregels toegepast op {changed} wegen", flush=True)
+        print(f"{code}: brommobielregels toegepast op {changed} wegen", flush=True)
 
     merged = work / "roads.osm.pbf"
     run("osmium", "merge", "--no-progress", "--overwrite", "-o", merged, *adjusted)
@@ -88,6 +89,16 @@ def build_tiles(pbf, work):
     run("valhalla_build_tiles", "-c", config, pbf)
     pbf.unlink()
     return config, tiles
+
+
+def border(download, work):
+    """De grens van een download, samengesteld uit een of meer gebieden van Geofabrik."""
+    areas = []
+    for area in download["areas"]:
+        path = work / f"{area.replace('/', '-')}.poly"
+        fetch(f"{GEOFABRIK}/{area}.poly", path)
+        areas.append(read_poly(path))
+    return shapely.union_all(areas)
 
 
 def read_poly(path):
@@ -114,7 +125,7 @@ def tile_box(name):
     return shapely.box(west, south, west + size, south + size)
 
 
-def package(region, names, tiles, out, base_url):
+def package(download, names, tiles, out, base_url):
     """Schrijft de tegels van een land als losse tars. Grenstegels zitten in elk land dat ze raakt, met gelijke inhoud."""
     paths, current, size = [], None, 0
     for name in names:
@@ -122,7 +133,7 @@ def package(region, names, tiles, out, base_url):
         if current is None or size + length > MAX_PART_BYTES:
             if current:
                 current.close()
-            paths.append(out / f"{region['id']}.tar.{len(paths)}")
+            paths.append(out / f"{download['id']}.tar.{len(paths)}")
             # Bewust zonder index.bin: de app voegt landen samen en dan zou de index niet meer kloppen.
             current, size = tarfile.open(paths[-1], "w", format=tarfile.USTAR_FORMAT), 0
         info = tarfile.TarInfo(name)
@@ -131,7 +142,7 @@ def package(region, names, tiles, out, base_url):
             current.addfile(info, source)
         size += length
     if current is None:
-        raise SystemExit(f"Geen wegdata voor {region['id']}")
+        raise SystemExit(f"Geen wegdata voor {download['id']}")
     current.close()
     return [{"url": f"{base_url}/{path.name}", "bytes": path.stat().st_size, "sha256": sha256(path)} for path in paths]
 
@@ -154,16 +165,16 @@ def find_route(actor, costing, points):
     })))["trip"]
 
 
-def check_routes(region_tiles, config, tiles, work):
+def check_routes(country_tiles, config, tiles, work):
     """Test elke rit met precies de landen die een gebruiker ervoor downloadt."""
     routes = json.loads((HERE / "routes.json").read_text())
     problems = []
     for route in routes["possible"] + routes["detour"]:
-        if not set(route["regions"]) <= set(region_tiles):
+        if not set(route["countries"]) <= set(country_tiles):
             continue
         folder = work / "check"
         shutil.rmtree(folder, ignore_errors=True)
-        for name in set().union(*(region_tiles[region] for region in route["regions"])):
+        for name in set().union(*(country_tiles[code] for code in route["countries"])):
             (folder / name).parent.mkdir(parents=True, exist_ok=True)
             (folder / name).hardlink_to(tiles / name)
         settings = json.loads(config.read_text())
@@ -203,34 +214,41 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("dist"))
     args = parser.parse_args()
 
-    regions = json.loads((HERE / "regions.json").read_text())
+    countries = json.loads((HERE / "regions.json").read_text())
     if args.only:
-        regions = [region for region in regions if region["id"] in args.only.split(",")]
+        countries = [country for country in countries if country["country"] in args.only.split(",")]
     work, out = args.work.resolve(), args.out.resolve()
     for folder in (work, out):
         shutil.rmtree(folder, ignore_errors=True)
         folder.mkdir(parents=True)
 
-    config, tiles = build_tiles(prepare_map(regions, work), work)
+    borders = {download["id"]: border(download, work) for country in countries for download in country["downloads"]}
+    config, tiles = build_tiles(prepare_map(countries, work), work)
     boxes = {str(path.relative_to(tiles)): tile_box(str(path.relative_to(tiles))) for path in sorted(tiles.rglob("*.gph"))}
-    region_tiles = {}
-    for region in regions:
-        border = read_poly(work / f"{region['id']}.poly")
-        shapely.prepare(border)
-        region_tiles[region["id"]] = [name for name, box in boxes.items() if shapely.intersects(border, box)]
+    download_tiles = {}
+    for name, area in borders.items():
+        shapely.prepare(area)
+        download_tiles[name] = [tile for tile, box in boxes.items() if shapely.intersects(area, box)]
 
-    problems = check_routes(region_tiles, config, tiles, work)
+    country_tiles = {
+        country["country"]: set().union(*(download_tiles[download["id"]] for download in country["downloads"]))
+        for country in countries
+    }
+    problems = check_routes(country_tiles, config, tiles, work)
     catalog = {"formatVersion": FORMAT_VERSION, "regions": []}
-    for region in regions:
-        parts = package(region, region_tiles[region["id"]], tiles, out, args.base_url.rstrip("/"))
-        catalog["regions"].append({
-            "id": region["id"],
-            "name": region["name"],
-            "countryCodes": region["countryCodes"],
-            "version": args.version,
-            "parts": parts,
-        })
-        print(f"{region['id']}: {sum(part['bytes'] for part in parts) / 1e6:.0f} MB in {len(parts)} delen", flush=True)
+    for country in countries:
+        for download in country["downloads"]:
+            parts = package(download, download_tiles[download["id"]], tiles, out, args.base_url.rstrip("/"))
+            names = download.get("names")
+            catalog["regions"].append({
+                "id": download["id"],
+                "name": names["nl"] if names else country["name"],
+                **({"names": names} if names else {}),
+                "countryCodes": [country["country"].upper()],
+                "version": args.version,
+                "parts": parts,
+            })
+            print(f"{download['id']}: {sum(part['bytes'] for part in parts) / 1e6:.0f} MB in {len(parts)} delen", flush=True)
     (out / "catalog.json").write_text(json.dumps(catalog, indent=2, ensure_ascii=False))
     if problems:
         raise SystemExit("Niet publiceren, deze ritten kloppen niet:\n" + "\n".join(problems))

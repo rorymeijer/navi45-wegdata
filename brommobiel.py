@@ -73,6 +73,13 @@ def is_forbidden(tags, country):
                for key, value in tags.items())
 
 
+def is_useless(tags):
+    """Opritten en onverharde landwegen: geen doorgaande weg, maar samen wel een groot deel van de download."""
+    if tags.get("service") == "driveway":
+        return True
+    return tags.get("highway") == "track" and tags.get("tracktype") != "grade1"
+
+
 def ways(source):
     return (osmium.FileProcessor(str(source))
             .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
@@ -97,8 +104,10 @@ def apply(source, target, country, neighbours=None):
     changed = 0
     with osmium.SimpleWriter(str(target), overwrite=True) as writer:
         for way in ways(source).handler_for_filtered(writer):
-            owner = (neighbours or {}).get(way.id, country)
-            tags = translate({tag.k: tag.v for tag in way.tags}, owner)
+            original = {tag.k: tag.v for tag in way.tags}
+            if is_useless(original):
+                continue
+            tags = translate(original, (neighbours or {}).get(way.id, country))
             if tags is None:
                 writer.add(way)
             else:

@@ -1,15 +1,47 @@
 [
-  {"id": "nl", "name": "Nederland", "countryCodes": ["NL"], "source": "netherlands"},
-  {"id": "be", "name": "België", "countryCodes": ["BE"], "source": "belgium"},
-  {"id": "lu", "name": "Luxemburg", "countryCodes": ["LU"], "source": "luxembourg"},
-  {"id": "de", "name": "Duitsland", "countryCodes": ["DE"], "source": "germany"},
-  {"id": "fr", "name": "Frankrijk", "countryCodes": ["FR"], "source": "france"},
-  {"id": "at", "name": "Oostenrijk", "countryCodes": ["AT"], "source": "austria"},
-  {"id": "ch", "name": "Zwitserland", "countryCodes": ["CH"], "source": "switzerland"},
-  {"id": "li", "name": "Liechtenstein", "countryCodes": ["LI"], "source": "liechtenstein"},
-  {"id": "mc", "name": "Monaco", "countryCodes": ["MC"], "source": "monaco"},
-  {"id": "ad", "name": "Andorra", "countryCodes": ["AD"], "source": "andorra"},
-  {"id": "pt", "name": "Portugal", "countryCodes": ["PT"], "source": "portugal"},
-  {"id": "es", "name": "Spanje", "countryCodes": ["ES"], "source": "spain"},
-  {"id": "it", "name": "Italië", "countryCodes": ["IT"], "source": "italy"}
+  {"country": "nl", "name": "Nederland", "source": "netherlands", "downloads": [
+    {"id": "nl", "areas": ["netherlands"]}
+  ]},
+  {"country": "be", "name": "België", "source": "belgium", "downloads": [
+    {"id": "be", "areas": ["belgium"]}
+  ]},
+  {"country": "lu", "name": "Luxemburg", "source": "luxembourg", "downloads": [
+    {"id": "lu", "areas": ["luxembourg"]}
+  ]},
+  {"country": "de", "name": "Duitsland", "source": "germany", "downloads": [
+    {"id": "de-noord", "names": {"nl": "Duitsland – noord", "en": "Germany – north", "de": "Deutschland – Nord"}, "areas": ["germany/schleswig-holstein", "germany/hamburg", "germany/bremen", "germany/niedersachsen", "germany/mecklenburg-vorpommern"]},
+    {"id": "de-west", "names": {"nl": "Duitsland – west", "en": "Germany – west", "de": "Deutschland – West"}, "areas": ["germany/nordrhein-westfalen", "germany/rheinland-pfalz", "germany/saarland", "germany/hessen"]},
+    {"id": "de-oost", "names": {"nl": "Duitsland – oost", "en": "Germany – east", "de": "Deutschland – Ost"}, "areas": ["germany/berlin", "germany/brandenburg", "germany/sachsen", "germany/sachsen-anhalt", "germany/thueringen"]},
+    {"id": "de-zuid", "names": {"nl": "Duitsland – zuid", "en": "Germany – south", "de": "Deutschland – Süd"}, "areas": ["germany/baden-wuerttemberg", "germany/bayern"]}
+  ]},
+  {"country": "fr", "name": "Frankrijk", "source": "france", "downloads": [
+    {"id": "fr-noordwest", "names": {"nl": "Frankrijk – noordwest", "en": "France – northwest", "de": "Frankreich – Nordwest"}, "areas": ["france/bretagne", "france/basse-normandie", "france/haute-normandie", "france/pays-de-la-loire", "france/centre"]},
+    {"id": "fr-noordoost", "names": {"nl": "Frankrijk – noordoost", "en": "France – northeast", "de": "Frankreich – Nordost"}, "areas": ["france/nord-pas-de-calais", "france/picardie", "france/ile-de-france", "france/champagne-ardenne", "france/lorraine", "france/alsace", "france/bourgogne", "france/franche-comte"]},
+    {"id": "fr-zuidwest", "names": {"nl": "Frankrijk – zuidwest", "en": "France – southwest", "de": "Frankreich – Südwest"}, "areas": ["france/poitou-charentes", "france/aquitaine", "france/limousin", "france/midi-pyrenees"]},
+    {"id": "fr-zuidoost", "names": {"nl": "Frankrijk – zuidoost", "en": "France – southeast", "de": "Frankreich – Südost"}, "areas": ["france/auvergne", "france/rhone-alpes", "france/languedoc-roussillon", "france/provence-alpes-cote-d-azur", "france/corse"]}
+  ]},
+  {"country": "at", "name": "Oostenrijk", "source": "austria", "downloads": [
+    {"id": "at", "areas": ["austria"]}
+  ]},
+  {"country": "ch", "name": "Zwitserland", "source": "switzerland", "downloads": [
+    {"id": "ch", "areas": ["switzerland"]}
+  ]},
+  {"country": "li", "name": "Liechtenstein", "source": "liechtenstein", "downloads": [
+    {"id": "li", "areas": ["liechtenstein"]}
+  ]},
+  {"country": "mc", "name": "Monaco", "source": "monaco", "downloads": [
+    {"id": "mc", "areas": ["monaco"]}
+  ]},
+  {"country": "ad", "name": "Andorra", "source": "andorra", "downloads": [
+    {"id": "ad", "areas": ["andorra"]}
+  ]},
+  {"country": "pt", "name": "Portugal", "source": "portugal", "downloads": [
+    {"id": "pt", "areas": ["portugal"]}
+  ]},
+  {"country": "es", "name": "Spanje", "source": "spain", "downloads": [
+    {"id": "es", "areas": ["spain"]}
+  ]},
+  {"country": "it", "name": "Italië", "source": "italy", "downloads": [
+    {"id": "it", "areas": ["italy"]}
+  ]}
 ]

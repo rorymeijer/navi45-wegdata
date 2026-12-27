@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from brommobiel import translate  # noqa: E402
+from brommobiel import is_useless, translate  # noqa: E402
 
 
 class BrommobielTest(unittest.TestCase):
@@ -32,6 +32,13 @@ class BrommobielTest(unittest.TestCase):
     def test_italiaanse_snelle_wegen(self):
         self.assert_closed("it", highway="trunk")
         self.assertIsNone(translate({"highway": "trunk"}, "fr"))
+
+    def test_opritten_en_onverharde_landwegen_vervallen(self):
+        self.assertTrue(is_useless({"highway": "service", "service": "driveway"}))
+        self.assertTrue(is_useless({"highway": "track"}))
+        self.assertTrue(is_useless({"highway": "track", "tracktype": "grade3"}))
+        for tags in ({"highway": "track", "tracktype": "grade1"}, {"highway": "service"}, {"route": "ferry"}):
+            self.assertFalse(is_useless(tags))
 
     def test_uitzondering_voor_brommobielen(self):
         result = translate({"highway": "primary", "traffic_sign": "NL:C9", "microcar": "yes"}, "nl")
