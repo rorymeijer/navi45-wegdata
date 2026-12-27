@@ -2,8 +2,17 @@ name: Wegdata maken
 
 on:
   workflow_dispatch:
+    inputs:
+      landen:
+        description: "Alleen deze landen, bijvoorbeeld nl,be,de (leeg = alle landen)"
+        default: ""
+      publiceren:
+        description: "Online zetten voor de app"
+        type: boolean
+        default: true
   schedule:
-    - cron: "0 3 2 * *" # Elke maand op de 2e
+    # Elke maand op de 2e. De 3e is een tweede kans, want Geofabrik weigert soms een GitHub-computer.
+    - cron: "0 3 2,3 * *"
 
 permissions:
   contents: write
@@ -13,27 +22,45 @@ concurrency: wegdata
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 330
+    timeout-minutes: 355
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - name: Al gelukt deze maand?
+        id: eerder
+        if: github.event_name == 'schedule'
+        run: |
+          latest=$(gh release view --json tagName --jq .tagName || true)
+          case "$latest" in
+            "$(date -u +%Y.%m).02-"*) echo "klaar=ja" >> "$GITHUB_OUTPUT" ;;
+          esac
       - uses: actions/setup-python@v5
+        if: steps.eerder.outputs.klaar != 'ja'
         with:
           python-version: "3.12"
-      - run: |
+      - name: Voorbereiden
+        if: steps.eerder.outputs.klaar != 'ja'
+        run: |
           # Maak ruimte: alle landen samen passen niet in de standaard vrije schijf.
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           pip install -r requirements.txt
-      - run: python tests/test_brommobiel.py
-      - name: Versie bepalen
-        run: echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+          python tests/test_brommobiel.py
+          echo "VERSION=$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: Wegdata maken
-        run: |
-          python build.py --version "$VERSION" \
-            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
-      - name: Online zetten
+        if: steps.eerder.outputs.klaar != 'ja'
         env:
-          GH_TOKEN: ${{ github.token }}
+          LANDEN: ${{ inputs.landen }}
+        run: |
+          python build.py --version "$VERSION" --only "$LANDEN" \
+            --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION" > bouw.log 2>&1 && ok=0 || ok=1
+          # Valhalla logt tienduizenden regels; toon alleen het verloop, en bij een fout ook het einde.
+          grep -vE '^20[0-9]{2}-|\[0m' bouw.log | tail -200
+          [ $ok = 0 ] || tail -50 bouw.log
+          exit $ok
+      - name: Online zetten
+        if: steps.eerder.outputs.klaar != 'ja' && inputs.publiceren != false
         run: |
           # Als concept beginnen: de app ziet de release pas als alle bestanden er staan.
           gh release create "$VERSION" --draft --title "Wegdata $VERSION" \
@@ -41,8 +68,7 @@ jobs:
           gh release upload "$VERSION" dist/*
           gh release edit "$VERSION" --draft=false --latest
       - name: Oude versies opruimen
-        env:
-          GH_TOKEN: ${{ github.token }}
+        if: steps.eerder.outputs.klaar != 'ja' && inputs.publiceren != false
         run: |
           gh release list --limit 50 --exclude-drafts --json tagName --jq '.[3:][].tagName' |
             xargs -r -I{} gh release delete {} --yes --cleanup-tag

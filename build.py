@@ -41,7 +41,7 @@ def run(*command, stdout=None):
 
 
 def fetch(url, target):
-    run("curl", "-fsSL", "--retry", "30", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
+    run("curl", "-fsSL", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
 def prepare_map(countries, work):
