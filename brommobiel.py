@@ -29,6 +29,8 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
   https://data.finlex.fi/api/media/statute/49525/mainPdf/main.pdf
 - Noorwegen: een mopedbil is een moped en mag niet op motorvei en motortrafikkvei (trafikkreglene § 4).
   https://vegvesen.no/globalassets/kjoretoy/yrkestransport/traffic-rules---regulations-relating-to-pedestrian-and-vehicle-traffic-.pdf
+  Een moped betaalt niet bij automatische tolpunten. De app mijdt tolwegen, dus daar vervalt de tol. Op particuliere
+  wegen (bomveg) blijft die staan. https://www.autopass.no/en/user/exemptions/
 - Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
@@ -42,7 +44,8 @@ PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 # In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
-OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "pl"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "pl", "no"}
+PUBLIC_ROADS = {road + link for road in ("trunk", "primary", "secondary", "tertiary") for link in ("", "_link")}
 POLISH_EXPRESSWAY = re.compile(r"(?:^|;)\s*S\d+[a-z]?\s*(?:;|$)")
 
 
@@ -58,6 +61,8 @@ def translate(tags, country):
 
     if country == "nl" and tags["highway"] == "service":
         # Op de veerhavens, zoals in Den Helder, staan de opstelstroken als tolweg in de kaart.
+        result.pop("toll", None)
+    if country == "no" and tags["highway"] in PUBLIC_ROADS:
         result.pop("toll", None)
     microcar = tags.get("microcar")
     if microcar in ALLOWED:
