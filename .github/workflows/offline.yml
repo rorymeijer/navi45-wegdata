@@ -7,7 +7,7 @@ on:
         description: "Alleen deze landen, bijvoorbeeld nl,be,de (leeg = alle landen)"
         default: ""
   push:
-    # Een proef met kleine landen op een eigen branch. Alleen main zet iets online.
+    # Een proef op een eigen branch. Alleen main zet iets online.
     branches: ["claude/**"]
     paths: ["Kaart.java", "kaart.py", "adressen.py", "offline.py", ".github/workflows/offline.yml"]
   schedule:
@@ -21,7 +21,7 @@ concurrency: offline-${{ github.ref }}
 
 env:
   PLANETILER: "0.9.3"
-  LANDEN: ${{ github.event_name == 'push' && 'nl,lu' || inputs.landen }}
+  LANDEN: ${{ github.event_name == 'push' && 'nl,be,de,lu' || inputs.landen }}
 
 jobs:
   voorbereiden:
