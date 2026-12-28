@@ -21,7 +21,7 @@ concurrency: offline-${{ github.ref }}
 
 env:
   PLANETILER: "0.9.3"
-  LANDEN: ${{ github.event_name == 'push' && 'nl,be,de,lu' || inputs.landen }}
+  LANDEN: ${{ github.event_name == 'push' && 'lu,mc,li' || inputs.landen }}
 
 jobs:
   voorbereiden:
