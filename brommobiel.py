@@ -20,6 +20,15 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
   staan als `motorroad` in de kaart, dus geen extra regel nodig. https://www.lexfind.ch/tolv/260244/de
 - Portugal: geen autoestrada en geen vias reservadas a automóveis e motociclos (Código da Estrada art. 72 en 75).
   Ook die horen als `motorroad` in de kaart te staan.
+- Polen: geen autostrada en geen droga ekspresowa (S-wegen), want die zijn niet voor een czterokołowiec (Prawo o ruchu
+  drogowym art. 2 pkt 3, 4 en 42b). Een S-weg met één rijbaan staat soms als gewone weg in de kaart; daarom telt ook het
+  wegnummer. https://eli.gov.pl/api/acts/DU/2024/1251/text/U/D20241251Lj.pdf
+- Zweden: een mopedbil is een moped klass I en mag niet op motorväg en motortrafikled (Trafikförordning 9 kap. 1 §).
+  https://www.riksdagen.se/sv/dokument-lagar/dokument/_sfs-1998-1276
+- Finland: geen moottoritie en moottoriliikennetie voor voertuigen tot en met 70 km/u (Tieliikennelaki § 58).
+  https://data.finlex.fi/api/media/statute/49525/mainPdf/main.pdf
+- Noorwegen: een mopedbil is een moped en mag niet op motorvei en motortrafikkvei (trafikkreglene § 4).
+  https://vegvesen.no/globalassets/kjoretoy/yrkestransport/traffic-rules---regulations-relating-to-pedestrian-and-vehicle-traffic-.pdf
 - Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
@@ -33,7 +42,8 @@ PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 # In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
-OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "pl"}
+POLISH_EXPRESSWAY = re.compile(r"(?:^|;)\s*S\d+[a-z]?\s*(?:;|$)")
 
 
 def translate(tags, country):
@@ -65,6 +75,8 @@ def is_forbidden(tags, country):
     if tags.get("microcar") in FORBIDDEN or tags.get("motorroad") == "yes" or tags["highway"] in PATHS:
         return True
     if country == "it" and tags["highway"] in ("trunk", "trunk_link"):
+        return True
+    if country == "pl" and POLISH_EXPRESSWAY.search(tags.get("ref", "")):
         return True
     if country not in MOPED_BAN_IS_SEPARATE:
         return tags.get("moped") == "no"
