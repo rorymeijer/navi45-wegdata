@@ -40,7 +40,24 @@
     {"name": "Haparanda - Tornio", "countries": ["se", "fi"], "points": [[65.835, 24.1368], [65.8481, 24.1466]], "maxKilometers": 10},
     {"name": "Charlottenberg - Kongsvinger", "countries": ["se", "no"], "points": [[59.885, 12.296], [60.1905, 11.9977]], "maxKilometers": 65},
     {"name": "Strömstad - Halden", "countries": ["se", "no"], "points": [[58.9395, 11.171], [59.1229, 11.3875]], "maxKilometers": 60},
-    {"name": "Kilpisjärvi - Skibotn", "countries": ["fi", "no"], "points": [[69.044, 20.795], [69.39, 20.27]], "maxKilometers": 75}
+    {"name": "Kilpisjärvi - Skibotn", "countries": ["fi", "no"], "points": [[69.044, 20.795], [69.39, 20.27]], "maxKilometers": 75},
+    {"name": "Kopenhagen - Roskilde", "countries": ["dk"], "points": [[55.6761, 12.5683], [55.6419, 12.0878]], "maxKilometers": 55},
+    {"name": "Aarhus - Randers", "countries": ["dk"], "points": [[56.1629, 10.2039], [56.4607, 10.0364]], "maxKilometers": 55},
+    {"name": "Odense - Nyborg", "countries": ["dk"], "points": [[55.4038, 10.4024], [55.3127, 10.7896]], "maxKilometers": 45},
+    {"name": "Flensburg - Aabenraa", "countries": ["de", "dk"], "points": [[54.7937, 9.4469], [55.0443, 9.4174]], "maxKilometers": 45},
+    {"name": "Helsingør - Helsingborg (met de veerboot)", "countries": ["dk", "se"], "points": [[56.036, 12.6136], [56.0465, 12.6945]], "maxKilometers": 20},
+    {"name": "Praag - Kladno", "countries": ["cz"], "points": [[50.0755, 14.4378], [50.143, 14.105]], "maxKilometers": 50},
+    {"name": "Brno - Vyškov", "countries": ["cz"], "points": [[49.1951, 16.6068], [49.2775, 16.999]], "maxKilometers": 50},
+    {"name": "Cheb - Marktredwitz", "countries": ["cz", "de"], "points": [[50.0796, 12.3739], [50.001, 12.086]], "maxKilometers": 40},
+    {"name": "Náchod - Kudowa-Zdrój", "countries": ["cz", "pl"], "points": [[50.4167, 16.163], [50.443, 16.244]], "maxKilometers": 12},
+    {"name": "Bratislava - Trnava", "countries": ["sk"], "points": [[48.1486, 17.1077], [48.3774, 17.5883]], "maxKilometers": 70},
+    {"name": "Žilina - Martin", "countries": ["sk"], "points": [[49.2231, 18.7394], [49.0636, 18.9214]], "maxKilometers": 50},
+    {"name": "Skalica - Hodonín", "countries": ["sk", "cz"], "points": [[48.845, 17.226], [48.8489, 17.1325]], "maxKilometers": 16},
+    {"name": "Bratislava - Hainburg", "countries": ["sk", "at"], "points": [[48.1486, 17.1077], [48.146, 16.945]], "maxKilometers": 25},
+    {"name": "Komárno - Komárom", "countries": ["sk", "hu"], "points": [[47.7636, 18.128], [47.7433, 18.119]], "maxKilometers": 8},
+    {"name": "Boedapest - Gödöllő", "countries": ["hu"], "points": [[47.4979, 19.0402], [47.5966, 19.3552]], "maxKilometers": 45},
+    {"name": "Debrecen - Hajdúszoboszló", "countries": ["hu"], "points": [[47.5316, 21.6273], [47.443, 21.39]], "maxKilometers": 35},
+    {"name": "Sopron - Eisenstadt", "countries": ["hu", "at"], "points": [[47.6817, 16.5845], [47.8456, 16.5233]], "maxKilometers": 35}
   ],
   "detour": [
     {"name": "Middelburg - Terneuzen (niet door de Westerscheldetunnel)", "countries": ["nl"], "points": [[51.4988, 3.6109], [51.3350, 3.8280]], "minKilometers": 150, "maxKilometers": 200}

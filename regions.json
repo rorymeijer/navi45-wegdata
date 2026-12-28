@@ -55,5 +55,17 @@
   ]},
   {"country": "fi", "name": "Finland", "source": "finland", "downloads": [
     {"id": "fi", "areas": ["finland"]}
+  ]},
+  {"country": "dk", "name": "Denemarken", "source": "denmark", "downloads": [
+    {"id": "dk", "areas": ["denmark"]}
+  ]},
+  {"country": "cz", "name": "Tsjechië", "source": "czech-republic", "downloads": [
+    {"id": "cz", "areas": ["czech-republic"]}
+  ]},
+  {"country": "sk", "name": "Slowakije", "source": "slovakia", "downloads": [
+    {"id": "sk", "areas": ["slovakia"]}
+  ]},
+  {"country": "hu", "name": "Hongarije", "source": "hungary", "downloads": [
+    {"id": "hu", "areas": ["hungary"]}
   ]}
 ]

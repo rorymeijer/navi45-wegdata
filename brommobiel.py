@@ -31,6 +31,15 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
   https://vegvesen.no/globalassets/kjoretoy/yrkestransport/traffic-rules---regulations-relating-to-pedestrian-and-vehicle-traffic-.pdf
   Een moped betaalt niet bij automatische tolpunten. De app mijdt tolwegen, dus daar vervalt de tol. Op particuliere
   wegen (bomveg) blijft die staan. https://www.autopass.no/en/user/exemptions/
+- Denemarken: motorvej en motortrafikvej alleen voor voertuigen die minstens 50 km/u kunnen en mogen (Færdselsloven
+  § 44 en 48). https://www.lovguiden.dk/loven/færdselsloven/kapitel-6
+- Tsjechië: dálnice en silnice pro motorová vozidla alleen voor voertuigen vanaf 80 km/u (wet 361/2000 § 35 en 38).
+  https://www.epravo.cz/top/zakony/sbirka-zakonu/sb/2000/361/2013-01-01?zalozka=text
+- Slowakije: diaľnica alleen vanaf 80 km/u, cesta pre motorové vozidlá vanaf 60 km/u (wet 8/2009 § 35 en 37). Een
+  rýchlostná cesta (R-weg) staat als `trunk` in de kaart, dus daar telt het wegnummer.
+  https://static.slov-lex.sk/pdf/SK/ZZ/2009/8/ZZ_2009_8_20260101.pdf
+- Hongarije: autópálya en autóút alleen voor voertuigen die 60 km/u halen (KRESZ § 37). Ook hier telt het wegnummer (M).
+  https://njt.jog.gov.hu/jogszabaly/1975-1-20-24
 - Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
@@ -44,9 +53,11 @@ PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 # In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
-OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "pl", "no"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "no", "pl", "sk", "hu"}
 PUBLIC_ROADS = {road + link for road in ("trunk", "primary", "secondary", "tertiary") for link in ("", "_link")}
-POLISH_EXPRESSWAY = re.compile(r"(?:^|;)\s*S\d+[a-z]?\s*(?:;|$)")
+# Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R- en Hongaarse M-wegen.
+EXPRESSWAY = {country: re.compile(rf"(?:^|;)\s*{letter}\d+[a-z]?\s*(?:;|$)")
+              for country, letter in {"pl": "S", "sk": "R", "hu": "M"}.items()}
 
 
 def translate(tags, country):
@@ -81,7 +92,7 @@ def is_forbidden(tags, country):
         return True
     if country == "it" and tags["highway"] in ("trunk", "trunk_link"):
         return True
-    if country == "pl" and POLISH_EXPRESSWAY.search(tags.get("ref", "")):
+    if country in EXPRESSWAY and EXPRESSWAY[country].search(tags.get("ref", "")):
         return True
     if country not in MOPED_BAN_IS_SEPARATE:
         return tags.get("moped") == "no"
