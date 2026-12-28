@@ -120,8 +120,14 @@ def periods(record, start, end):
     for item in record.iter():
         if tag(item) == "validPeriod":
             found.append((texts(item, "startOfPeriod"), texts(item, "endOfPeriod")))
+    # Losse tijden gelden alleen binnen de looptijd van de hele afsluiting.
+    overall_start, overall_end = texts(record, "overallStartTime"), texts(record, "overallEndTime")
+    if overall_start:
+        start = max(start, minutes(overall_start[0]))
+    if overall_end:
+        end = min(end, minutes(overall_end[0]))
     if not found:
-        found.append((texts(record, "overallStartTime"), texts(record, "overallEndTime")))
+        found.append(([], []))
     result = []
     for begins, ends in found:
         first = max(start, minutes(begins[0]) if begins else start)
