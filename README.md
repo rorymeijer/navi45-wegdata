@@ -37,6 +37,12 @@ Testen: `python -m unittest discover -s tests`
 wordt overgeslagen en staat in het logboek. Verwijder een regel uit de lijst als het bord er niet meer staat.
 `vergelijk_c9.py` zoekt welke borden nog ontbreken in een gemaakte kaart.
 
+## Laadpunten en afsluitingen
+
+De workflow *Laadpunten en afsluitingen* maakt vier keer per dag twee kleine bestanden van de open data van NDW en zet ze
+in de vaste release `verkeer`. `verkeer.py` beschrijft de indeling. Afsluitingen gaan drie dagen vooruit, zodat de app ook
+zonder internet nog weet welke wegen dicht zijn. Alleen Nederland. Levert NDW te weinig, dan blijven de vorige bestanden staan.
+
 ## Zelf draaien
 
 ```sh
@@ -53,3 +59,5 @@ python build.py --version test --base-url https://example.com --only nl,be,de
 
 - [NDW, verkeersborden](https://docs.ndw.nu/en/data-uitwisseling/interface-beschrijvingen/verkeersborden-api/)
 - [Provincie Gelderland, geslotenverklaringen op provinciale wegen](https://data.overheid.nl/dataset/6304-verkeer--gesloten-verklaringen-op-provinciale-wegen--provincie-gelderland) (publiek domein)
+
+Laadpunten en afsluitingen: [NDW open data](https://docs.ndw.nu/algemeen/data-gebruiksvoorwaarden/), CC0 1.0.
