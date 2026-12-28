@@ -43,5 +43,17 @@
   ]},
   {"country": "it", "name": "Italië", "source": "italy", "downloads": [
     {"id": "it", "areas": ["italy"]}
+  ]},
+  {"country": "pl", "name": "Polen", "source": "poland", "downloads": [
+    {"id": "pl", "areas": ["poland"]}
+  ]},
+  {"country": "se", "name": "Zweden", "source": "sweden", "downloads": [
+    {"id": "se", "areas": ["sweden"]}
+  ]},
+  {"country": "no", "name": "Noorwegen", "source": "norway", "downloads": [
+    {"id": "no", "areas": ["norway"]}
+  ]},
+  {"country": "fi", "name": "Finland", "source": "finland", "downloads": [
+    {"id": "fi", "areas": ["finland"]}
   ]}
 ]

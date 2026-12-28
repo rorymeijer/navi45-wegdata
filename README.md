@@ -20,7 +20,10 @@ Mislukt de workflow meteen bij het downloaden, start hem dan opnieuw: Geofabrik 
 2. Voeg in `routes.json` minstens één rit in het land toe, en één over de grens. Ritten onder `detour` moeten juist
    omrijden, omdat de kortste weg verboden is. Klopt een rit niet, dan wordt er niets gepubliceerd.
 3. Zoek de regels voor brommobielen in dat land op en verwerk ze in `brommobiel.py`.
-4. Start de workflow. Het land verschijnt zonder app-update in Navi45.
+4. Probeer het eerst op een eigen branch, met alleen het nieuwe land en een buurland bij *landen*. Zo'n proef zet nooit
+   iets online. `snelle_wegen.py` laat in het logboek zien welke snelle wegen open blijven; controleer of daar een
+   autoweg tussen staat.
+5. Voeg de branch samen met `main` en start de workflow. Het land verschijnt zonder app-update in Navi45.
 
 In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_build_elevation`). Die zit er nog niet in.
 

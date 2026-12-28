@@ -25,7 +25,22 @@
     {"name": "Brussel - Leuven", "countries": ["be"], "points": [[50.8467, 4.3525], [50.8798, 4.7005]], "maxKilometers": 50},
     {"name": "Straatsburg - Offenburg", "countries": ["fr", "de"], "points": [[48.5734, 7.7521], [48.4730, 7.9440]], "maxKilometers": 45},
     {"name": "Vaduz - Buchs", "countries": ["li", "ch"], "points": [[47.1410, 9.5209], [47.1670, 9.4780]], "maxKilometers": 20},
-    {"name": "Nice - Monaco", "countries": ["fr", "mc"], "points": [[43.7102, 7.2620], [43.7400, 7.4290]], "maxKilometers": 40}
+    {"name": "Nice - Monaco", "countries": ["fr", "mc"], "points": [[43.7102, 7.2620], [43.7400, 7.4290]], "maxKilometers": 40},
+    {"name": "Warschau - Łowicz", "countries": ["pl"], "points": [[52.2297, 21.0122], [52.1064, 19.9453]], "maxKilometers": 110},
+    {"name": "Krakau - Wieliczka", "countries": ["pl"], "points": [[50.0647, 19.945], [49.987, 20.065]], "maxKilometers": 30},
+    {"name": "Gdańsk - Gdynia", "countries": ["pl"], "points": [[54.352, 18.6466], [54.5189, 18.5305]], "maxKilometers": 40},
+    {"name": "Frankfurt (Oder) - Słubice", "countries": ["de", "pl"], "points": [[52.343, 14.551], [52.35, 14.56]], "maxKilometers": 8},
+    {"name": "Pasewalk - Szczecin", "countries": ["de", "pl"], "points": [[53.506, 13.99], [53.4285, 14.5528]], "maxKilometers": 70},
+    {"name": "Stockholm - Uppsala", "countries": ["se"], "points": [[59.3293, 18.0686], [59.8586, 17.6389]], "maxKilometers": 110},
+    {"name": "Malmö - Lund", "countries": ["se"], "points": [[55.605, 13.0038], [55.7047, 13.191]], "maxKilometers": 35},
+    {"name": "Oslo - Drammen", "countries": ["no"], "points": [[59.9139, 10.7522], [59.744, 10.2045]], "maxKilometers": 75},
+    {"name": "Trondheim - Stjørdal", "countries": ["no"], "points": [[63.4305, 10.3951], [63.4692, 10.9172]], "maxKilometers": 60},
+    {"name": "Helsinki - Porvoo", "countries": ["fi"], "points": [[60.1699, 24.9384], [60.3932, 25.665]], "maxKilometers": 80},
+    {"name": "Tampere - Hämeenlinna", "countries": ["fi"], "points": [[61.4978, 23.761], [60.9959, 24.4643]], "maxKilometers": 110},
+    {"name": "Haparanda - Tornio", "countries": ["se", "fi"], "points": [[65.835, 24.1368], [65.8481, 24.1466]], "maxKilometers": 10},
+    {"name": "Charlottenberg - Kongsvinger", "countries": ["se", "no"], "points": [[59.885, 12.296], [60.1905, 11.9977]], "maxKilometers": 65},
+    {"name": "Strömstad - Halden", "countries": ["se", "no"], "points": [[58.9395, 11.171], [59.1229, 11.3875]], "maxKilometers": 60},
+    {"name": "Kilpisjärvi - Skibotn", "countries": ["fi", "no"], "points": [[69.044, 20.795], [69.39, 20.27]], "maxKilometers": 75}
   ],
   "detour": [
     {"name": "Middelburg - Terneuzen (niet door de Westerscheldetunnel)", "countries": ["nl"], "points": [[51.4988, 3.6109], [51.3350, 3.8280]], "minKilometers": 150, "maxKilometers": 200}

@@ -33,6 +33,27 @@ class BrommobielTest(unittest.TestCase):
         self.assert_closed("it", highway="trunk")
         self.assertIsNone(translate({"highway": "trunk"}, "fr"))
 
+    def test_poolse_ekspresowe_wegen(self):
+        self.assert_closed("pl", highway="trunk", ref="S7")
+        self.assert_closed("pl", highway="trunk", ref="7;S7")
+        self.assert_closed("pl", highway="trunk_link", ref="S8b")
+        for tags in ({"highway": "trunk", "ref": "7"}, {"highway": "secondary", "ref": "DS7"}, {"highway": "trunk"}):
+            self.assertIsNone(translate(tags, "pl"))
+        self.assertIsNone(translate({"highway": "trunk", "ref": "S7"}, "se"))
+
+    def test_autowegen_in_noord_europa(self):
+        for country in ("se", "no", "fi"):
+            self.assert_closed(country, highway="trunk", motorroad="yes")
+            self.assert_closed(country, highway="primary", moped="no")
+            self.assertIsNone(translate({"highway": "trunk", "maxspeed": "100"}, country))
+
+    def test_noorse_tolpunten_zijn_gratis_voor_mopeds(self):
+        self.assertEqual(translate({"highway": "primary", "toll": "yes"}, "no"), {"highway": "primary"})
+        # Op een particuliere bomveg betaal je wel.
+        self.assertIsNone(translate({"highway": "unclassified", "toll": "yes"}, "no"))
+        self.assertIsNone(translate({"highway": "primary", "toll": "yes"}, "se"))
+        self.assert_closed("no", highway="trunk", motorroad="yes", toll="yes")
+
     def test_opritten_en_onverharde_landwegen_vervallen(self):
         self.assertTrue(is_useless({"highway": "service", "service": "driveway"}))
         self.assertTrue(is_useless({"highway": "track"}))
