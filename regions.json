@@ -55,5 +55,88 @@
   ]},
   {"country": "fi", "name": "Finland", "source": "finland", "downloads": [
     {"id": "fi", "areas": ["finland"]}
+  ]},
+  {"country": "dk", "name": "Denemarken", "source": "denmark", "downloads": [
+    {"id": "dk", "areas": ["denmark"]}
+  ]},
+  {"country": "cz", "name": "Tsjechië", "source": "czech-republic", "downloads": [
+    {"id": "cz", "areas": ["czech-republic"]}
+  ]},
+  {"country": "sk", "name": "Slowakije", "source": "slovakia", "downloads": [
+    {"id": "sk", "areas": ["slovakia"]}
+  ]},
+  {"country": "hu", "name": "Hongarije", "source": "hungary", "downloads": [
+    {"id": "hu", "areas": ["hungary"]}
+  ]},
+  {"country": "si", "name": "Slovenië", "source": "slovenia", "downloads": [
+    {"id": "si", "areas": ["slovenia"]}
+  ]},
+  {"country": "hr", "name": "Kroatië", "source": "croatia", "downloads": [
+    {"id": "hr", "areas": ["croatia"]}
+  ]},
+  {"country": "ba", "name": "Bosnië en Herzegovina", "source": "bosnia-herzegovina", "downloads": [
+    {"id": "ba", "areas": ["bosnia-herzegovina"]}
+  ]},
+  {"country": "rs", "name": "Servië", "source": "serbia", "downloads": [
+    {"id": "rs", "areas": ["serbia"]}
+  ]},
+  {"country": "me", "name": "Montenegro", "source": "montenegro", "downloads": [
+    {"id": "me", "areas": ["montenegro"]}
+  ]},
+  {"country": "xk", "name": "Kosovo", "source": "kosovo", "downloads": [
+    {"id": "xk", "areas": ["kosovo"]}
+  ]},
+  {"country": "al", "name": "Albanië", "source": "albania", "downloads": [
+    {"id": "al", "areas": ["albania"]}
+  ]},
+  {"country": "mk", "name": "Noord-Macedonië", "source": "macedonia", "downloads": [
+    {"id": "mk", "areas": ["macedonia"]}
+  ]},
+  {"country": "bg", "name": "Bulgarije", "source": "bulgaria", "downloads": [
+    {"id": "bg", "areas": ["bulgaria"]}
+  ]},
+  {"country": "ro", "name": "Roemenië", "source": "romania", "downloads": [
+    {"id": "ro", "areas": ["romania"]}
+  ]},
+  {"country": "md", "name": "Moldavië", "source": "moldova", "downloads": [
+    {"id": "md", "areas": ["moldova"]}
+  ]},
+  {"country": "gr", "name": "Griekenland", "source": "greece", "downloads": [
+    {"id": "gr", "areas": ["greece"]}
+  ]},
+  {"country": "ee", "name": "Estland", "source": "estonia", "downloads": [
+    {"id": "ee", "areas": ["estonia"]}
+  ]},
+  {"country": "lv", "name": "Letland", "source": "latvia", "downloads": [
+    {"id": "lv", "areas": ["latvia"]}
+  ]},
+  {"country": "lt", "name": "Litouwen", "source": "lithuania", "downloads": [
+    {"id": "lt", "areas": ["lithuania"]}
+  ]},
+  {"country": "is", "name": "IJsland", "source": "iceland", "downloads": [
+    {"id": "is", "areas": ["iceland"]}
+  ]},
+  {"country": "fo", "name": "Faeröer", "source": "faroe-islands", "downloads": [
+    {"id": "fo", "areas": ["faroe-islands"]}
+  ]},
+  {"country": "cy", "name": "Cyprus", "source": "cyprus", "downloads": [
+    {"id": "cy", "areas": ["cyprus"]}
+  ]},
+  {"country": "mt", "name": "Malta", "source": "malta", "downloads": [
+    {"id": "mt", "areas": ["malta"]}
+  ]},
+  {"country": "im", "name": "Man", "source": "isle-of-man", "downloads": [
+    {"id": "im", "areas": ["isle-of-man"]}
+  ]},
+  {"country": "gg", "name": "Kanaaleilanden", "source": "guernsey-jersey", "downloads": [
+    {"id": "kanaaleilanden", "names": {"nl": "Kanaaleilanden", "en": "Channel Islands", "de": "Kanalinseln"}, "codes": ["GG", "JE"], "areas": ["guernsey-jersey"]}
+  ]},
+  {"country": "ie", "name": "Ierland", "source": "ireland-and-northern-ireland", "downloads": [
+    {"id": "ierland", "names": {"nl": "Ierland en Noord-Ierland", "en": "Ireland and Northern Ireland", "de": "Irland und Nordirland"}, "codes": ["IE", "GB"], "areas": ["ireland-and-northern-ireland"]}
+  ]},
+  {"country": "gb", "name": "Verenigd Koninkrijk", "source": "great-britain", "downloads": [
+    {"id": "gb-engeland", "names": {"nl": "Engeland", "en": "England", "de": "England"}, "areas": ["united-kingdom/england"]},
+    {"id": "gb-schotland", "names": {"nl": "Schotland", "en": "Scotland", "de": "Schottland"}, "areas": ["united-kingdom/scotland"]},
+    {"id": "gb-wales", "names": {"nl": "Wales", "en": "Wales", "de": "Wales"}, "areas": ["united-kingdom/wales"]}
   ]}
 ]

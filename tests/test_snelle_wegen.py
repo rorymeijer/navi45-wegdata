@@ -20,8 +20,9 @@ class SnelleWegenTest(unittest.TestCase):
                 writer.add_node(osmium.osm.mutable.Node(id=2, location=(20.0, 53.0)))
                 for number, tags in enumerate(roads, 1):
                     writer.add_way(osmium.osm.mutable.Way(id=number, nodes=[1, 2], tags=tags))
-            fast_open, closed = measure(path, "pl")
+            fast_open, open_trunk, closed = measure(path, "pl")
         self.assertEqual(list(fast_open), ["7 (trunk)"])
+        self.assertEqual(list(open_trunk), ["7 (trunk)"])
         self.assertEqual(list(closed), ["S7 (trunk)"])
         self.assertAlmostEqual(fast_open["7 (trunk)"], 111, delta=1)
 
