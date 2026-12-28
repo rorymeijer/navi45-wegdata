@@ -81,7 +81,11 @@ class ClosuresTest(unittest.TestCase):
             f"<c:validPeriod><c:startOfPeriod>2026-12-{day}T20:00:00Z</c:startOfPeriod>"
             f"<c:endOfPeriod>2026-12-{day}T23:00:00Z</c:endOfPeriod></c:validPeriod>" for day in (28, 29))
         start = int(MADE.timestamp() // 60) + 8 * 60
-        self.assertEqual(closures(record("x", extra=extra))[0]["times"], [start, 180, 21 * 60, 180])
+        whole = closures(record("x", end="2026-12-30T06:00:00Z", extra=extra))
+        self.assertEqual(whole[0]["times"], [start, 180, 21 * 60, 180])
+        # Na het einde van de hele afsluiting telt een losse tijd niet meer mee.
+        ended = closures(record("x", end="2026-12-29T21:00:00Z", extra=extra))
+        self.assertEqual(ended[0]["times"], [start, 180, 21 * 60, 60])
 
 
 class ChargersTest(unittest.TestCase):
