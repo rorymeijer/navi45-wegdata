@@ -1,0 +1,39 @@
+name: Laadpunten en afsluitingen
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Vier keer per dag, niet op het hele uur: dan is het druk bij GitHub.
+    - cron: "17 */6 * * *"
+
+permissions:
+  contents: write
+
+concurrency: verkeer
+
+jobs:
+  verkeer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gegevens van NDW ophalen
+        run: |
+          for name in charging_point_locations.geojson.gz planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz; do
+            curl -fsS --retry 5 --retry-all-errors -o "$name" "https://opendata.ndw.nu/$name"
+          done
+      - name: Bestanden maken
+        run: |
+          python3 -m unittest tests.test_verkeer
+          python3 verkeer.py --laadpunten charging_point_locations.geojson.gz \
+            --afsluitingen planningsfeed_wegwerkzaamheden_en_evenementen.xml.gz --uit dist
+      - name: Online zetten
+        # Nooit `latest`: daar zoekt de app de wegdata.
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh release view verkeer >/dev/null 2>&1 ||
+            gh release create verkeer --latest=false --title "Laadpunten en afsluitingen" \
+              --notes "Voor Navi45, vier keer per dag ververst. Bron: NDW (CC0)."
+          gh release upload verkeer dist/laadpunten.bin dist/afsluitingen.bin --clobber
