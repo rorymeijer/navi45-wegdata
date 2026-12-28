@@ -263,7 +263,8 @@ def main():
                 "id": download["id"],
                 "name": names["nl"] if names else country["name"],
                 **({"names": names} if names else {}),
-                "countryCodes": [country["country"].upper()],
+                # Een download kan meer landen dekken, zoals Ierland met Noord-Ierland.
+                "countryCodes": download.get("codes", [country["country"].upper()]),
                 "version": args.version,
                 "parts": parts,
             })
