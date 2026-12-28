@@ -52,6 +52,14 @@ def plug(connector):
     return HOUSEHOLD if kind in ("DOMESTIC_E", "DOMESTIC_F") else 0
 
 
+def tidy(address):
+    """Zet een huisnummer dat voorop staat achter de straat, en haalt een tijd weg die een rekenblad er ooit van maakte."""
+    address = re.sub(r"^\d{1,2}:\d\d [AP]M ", "", address.strip())
+    # Alleen als er verder geen cijfer in staat: "1e Maasveldstraat 4" en "17 Oktoberplein 6" kloppen al.
+    match = re.fullmatch(r"(?!\d+(?:e|de|ste)\b)(\d{1,4}[A-Za-z]?(?:-\d{1,3})?),? ([^\d,]+)", address)
+    return f"{match[2]} {match[1]}" if match else address
+
+
 def chargers(geojson, made):
     """Alleen punten met een Type 2-aansluiting of een gewoon stopcontact; snelladers passen niet op een brommobiel."""
     rows = {}
@@ -74,7 +82,7 @@ def chargers(geojson, made):
             row["count"] += item.get("total") or 1
             row["kw"] = max(row["kw"], round((item.get("power_max") or 0) / 1000))
         row["operator"] = row["operator"] or (properties.get("operator_name") or "").strip()
-        row["address"] = row["address"] or (properties.get("address") or "").strip()
+        row["address"] = row["address"] or tidy(properties.get("address") or "")
 
     # Van zuid naar noord in stroken: buren staan bij elkaar en dat pakt klein in.
     keys = sorted(rows, key=lambda key: (key[0] // 2_000, key[1]))
