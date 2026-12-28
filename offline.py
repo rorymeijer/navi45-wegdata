@@ -13,11 +13,12 @@ import json
 from pathlib import Path
 
 FORMAT_VERSION = 1
-MAX_PART_BYTES = 500_000_000
+# Een bestand op GitHub mag geen 2 GB zijn. In één deel kan de app een kaart ook van internet lezen, als hij nog niet binnen is.
+MAX_PART_BYTES = 1_900_000_000
 CHUNK = 4 * 1024 * 1024
 
 
-def entry(source, region, kind, version, credits, out, limit=MAX_PART_BYTES):
+def entry(source, region, kind, version, credits, out, limit=MAX_PART_BYTES, bounds=None):
     """Knipt een bestand in delen en zet er een beschrijving naast. De app plakt de delen achter elkaar."""
     parts = []
     with source.open("rb") as data:
@@ -35,6 +36,8 @@ def entry(source, region, kind, version, credits, out, limit=MAX_PART_BYTES):
             parts.append({"name": target.name, "bytes": size, "sha256": digest.hexdigest()})
     source.unlink()
     result = {"region": region, "kind": kind, "version": version, "parts": parts, "credits": credits}
+    if bounds:
+        result["bounds"] = [round(value, 4) for value in bounds]
     (out / f"{region}.{kind}.json").write_text(json.dumps(result, ensure_ascii=False))
     return result
 

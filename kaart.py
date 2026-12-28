@@ -65,7 +65,8 @@ def main():
     download = find_download(args.id)
     source = fetch_map(download, args.work)
     area = args.work / f"{args.id}-kaart.poly"
-    write_poly(border(download, args.work).buffer(MARGIN_DEGREES).simplify(0.005), area)
+    outline = border(download, args.work)
+    write_poly(outline.buffer(MARGIN_DEGREES).simplify(0.005), area)
     target = args.work / f"{args.id}.kaart"
     pmtiles = target.with_suffix(".pmtiles")
     run("java", f"-Xmx{args.memory}", "-cp", args.planetiler, HERE / "Kaart.java", f"--osm={source}", f"--zee={args.zee}",
@@ -73,7 +74,7 @@ def main():
     source.unlink()
     pmtiles.rename(target)
     print(f"{args.id}: kaart van {target.stat().st_size / 1e6:.0f} MB", flush=True)
-    entry(target, args.id, "map", args.version, ["© OpenStreetMap-bijdragers"], args.out)
+    entry(target, args.id, "map", args.version, ["© OpenStreetMap-bijdragers"], args.out, bounds=outline.bounds)
 
 
 if __name__ == "__main__":
