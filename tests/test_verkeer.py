@@ -107,5 +107,20 @@ class ChargersTest(unittest.TestCase):
         self.assertEqual(json.loads(zlib.decompress(verkeer.pack({"é": 1}), -15)), {"é": 1})
 
 
+class TidyTest(unittest.TestCase):
+    def test_house_number_goes_after_the_street(self):
+        for given, expected in (
+            ("39 Gezellenhof", "Gezellenhof 39"),
+            ("12A, Kerkstraat", "Kerkstraat 12A"),
+            ("Kerkstraat 12", "Kerkstraat 12"),
+            ("1e Maasveldstraat 4", "1e Maasveldstraat 4"),
+            ("2e Schansstraat", "2e Schansstraat"),
+            ("17 Oktoberplein 6", "17 Oktoberplein 6"),
+            ("2, 4, Kloosterweg", "2, 4, Kloosterweg"),
+            ("3:00 AM Amersfoortsestraatweg", "Amersfoortsestraatweg"),
+        ):
+            self.assertEqual(verkeer.tidy(given), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
