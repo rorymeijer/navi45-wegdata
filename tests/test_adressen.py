@@ -115,6 +115,11 @@ class IndexTest(unittest.TestCase):
         reader = write(streets, villages=[("Den Haag", 431_000, 5_208_000, 500_000)])
         self.assertIn("Den Haag\tden haag|s gravenhage", reader.places)
 
+    def test_a_download_can_cover_two_countries(self):
+        island = {"country": "gg", "downloads": [{"id": "kanaaleilanden", "codes": ["GG", "JE"], "areas": ["guernsey-jersey"]}]}
+        self.assertEqual(adressen.country_codes(island), ["gg", "je"])
+        self.assertEqual(adressen.country_codes({"country": "mc", "downloads": [{"id": "mc", "areas": ["monaco"]}]}), ["mc"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -60,11 +60,11 @@ SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
 # Hier staat `trunk` in de kaart voor de autowegen zelf. https://wiki.openstreetmap.org/wiki/Highway:International_equivalence
 TRUNK_IS_MOTORROAD = {"it", "dk", "hu"}
-OWN_RULES = MOPED_BAN_IS_SEPARATE | TRUNK_IS_MOTORROAD | {"no", "pl", "sk", "si"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | TRUNK_IS_MOTORROAD | {"no", "pl", "sk", "si", "hr"}
 PUBLIC_ROADS = {road + link for road in ("trunk", "primary", "secondary", "tertiary") for link in ("", "_link")}
-# Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R- en Sloveense H-wegen.
+# Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R-, Sloveense H- en Kroatische A-wegen.
 EXPRESSWAY = {country: re.compile(rf"(?:^|;)\s*{letter}\d+[a-z]?\s*(?:;|$)")
-              for country, letter in {"pl": "S", "sk": "R", "si": "H"}.items()}
+              for country, letter in {"pl": "S", "sk": "R", "si": "H", "hr": "A"}.items()}
 
 
 def translate(tags, country):

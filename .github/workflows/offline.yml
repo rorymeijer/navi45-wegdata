@@ -21,7 +21,7 @@ concurrency: offline-${{ github.ref }}
 
 env:
   PLANETILER: "0.9.3"
-  LANDEN: ${{ github.event_name == 'push' && 'nl,be,de,lu' || inputs.landen }}
+  LANDEN: ${{ github.event_name == 'push' && 'lu,mc,li' || inputs.landen }}
 
 jobs:
   voorbereiden:
@@ -136,7 +136,7 @@ jobs:
     # Een land dat mislukt houdt de andere niet tegen; zijn vorige bestand blijft staan.
     if: github.ref == 'refs/heads/main' && !cancelled()
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 350
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -155,7 +155,12 @@ jobs:
           for naam in $(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name'); do
             gh run download "$GITHUB_RUN_ID" --name "$naam" --dir deel
             mv deel/*.json dist/
-            gh release upload offline deel/* --clobber
+            # Bij een tweede poging staan de meeste bestanden er al.
+            gh release view offline --json assets --jq '.assets[] | "\(.name) \(.digest)"' > online
+            for bestand in deel/*; do
+              grep -qxF "$(basename "$bestand") sha256:$(sha256sum "$bestand" | cut -d' ' -f1)" online ||
+                gh release upload offline "$bestand" --clobber
+            done
             rm -r deel
           done
           python3 offline.py lijst --base-url "https://github.com/$GH_REPO/releases/download/offline" --vorige vorige.json --uit offline.json

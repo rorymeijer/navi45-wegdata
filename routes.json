@@ -94,7 +94,7 @@
     {"name": "Brežice - Zagreb", "countries": ["si", "hr"], "points": [[45.9033, 15.5911], [45.815, 15.9819]], "maxKilometers": 55},
     {"name": "Szeged - Subotica", "countries": ["hu", "rs"], "points": [[46.253, 20.1414], [46.1, 19.665]], "maxKilometers": 70},
     {"name": "Oradea - Berettyóújfalu", "countries": ["ro", "hu"], "points": [[47.0465, 21.9189], [47.222, 21.54]], "maxKilometers": 60},
-    {"name": "Ruse - Giurgiu", "countries": ["bg", "ro"], "points": [[43.848, 25.954], [43.9037, 25.9699]], "maxKilometers": 30},
+    {"name": "Silistra - Ostrov", "countries": ["bg", "ro"], "points": [[44.1147, 27.2672], [44.1069, 27.3650]], "maxKilometers": 20},
     {"name": "Iași - Ungheni", "countries": ["ro", "md"], "points": [[47.1585, 27.6014], [47.208, 27.796]], "maxKilometers": 70},
     {"name": "Valga - Valka", "countries": ["ee", "lv"], "points": [[57.777, 26.047], [57.775, 26.01]], "maxKilometers": 8},
     {"name": "Augustów - Kalvarija", "countries": ["pl", "lt"], "points": [[53.8436, 22.9797], [54.4147, 23.223]], "maxKilometers": 110},
