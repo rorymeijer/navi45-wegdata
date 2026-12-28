@@ -5,7 +5,7 @@ Voorbeeld:
   python adressen.py --only nl,be --out dist --release 2026-12-16.0
 
 De adressen komen uit Overture Maps (https://docs.overturemaps.org/guides/addresses/), dat officiële adreslijsten
-bundelt. Waar een open lijst ontbreekt, komen ze uit OpenStreetMap; zie OSM_AREAS.
+bundelt. Waar een open lijst ontbreekt, komen ze uit OpenStreetMap; zie CREDITS.
 
 Indeling van een bestand (alles little endian), gelezen door AddressIndex.swift in de app:
   "N45A", uint32 lengte van de kop, kop in JSON, daarna de blokken op de plaats die de kop noemt.
@@ -306,14 +306,11 @@ def group_rows(rows):
 # Fiets- en voetpaden zijn verboden voor brommobielen; een snelweg is geen bestemming.
 ROAD_CLASSES = ["trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "track"]
 OVERTURE = "overturemaps-us-west-2/release"
-# Hier heeft Overture geen adressen, of geen lijst met een open licentie.
-OSM_AREAS = {
-    "de": ["germany/bayern"], "ch": ["switzerland"], "li": ["liechtenstein"], "mc": ["monaco"], "ad": ["andorra"],
-    "se": ["sweden"], "no": ["norway"], "fi": ["finland"],
-}
-OSM_ONLY = {"ch", "li", "mc", "ad", "se", "no", "fi"}
+# Hier mist Overture de adressen van een deel van het land.
+OSM_AREAS = {"de": ["germany/bayern"]}
 OSM_CREDIT = "© OpenStreetMap-bijdragers"
-# Naamsvermelding voor de lijsten die daarom vragen. Overture noemt per adres de lijst.
+# De landen waarvan Overture een lijst met een open licentie heeft, met de naam die daarbij hoort.
+# Van alle andere landen komen de adressen uit OpenStreetMap.
 CREDITS = {
     "nl": "BAG, Kadaster", "be": "BOSA, BeST Address (CC BY 4.0)", "lu": "Administration du cadastre et de la topographie",
     "de": "Landesvermessungen der Bundesländer (dl-de/by-2-0, dl-de/zero-2-0, CC BY 4.0)",
@@ -420,7 +417,11 @@ def villages(country, release):
     names = [names["primary"] for names in table["names"].to_pylist()]
     result = zip(names, x.tolist(), y.tolist(), table["population"].to_pylist())
     # De grootste eerst: bij twee plaatsen met dezelfde naam dicht bij elkaar telt die.
-    return sorted(result, key=lambda v: (-(v[3] or 0), v[0]))
+    return sorted(result, key=by_size)
+
+
+def by_size(village):
+    return -(village[3] or 0), village[0]
 
 
 def overture_roads(country, release):
@@ -428,7 +429,7 @@ def overture_roads(country, release):
     import pyarrow.compute as pc
     import shapely
     area = overture("theme=divisions/type=division_area/", release).to_table(columns=["geometry"], filter=(
-        (pc.field("country") == country.upper()) & (pc.field("subtype") == "country") & (pc.field("class") == "land")))
+        (pc.field("country") == country.upper()) & pc.field("subtype").isin(["country", "dependency"]) & (pc.field("class") == "land")))
     # Overzeese gebieden horen er niet bij.
     parts = [part for shape in shapely.from_wkb(area["geometry"].to_pylist()) for part in shapely.get_parts(shape)]
     border = shapely.union_all([part for part in parts if -32 < part.centroid.x < 45 and 27 < part.centroid.y < 72]).simplify(0.002)
@@ -455,6 +456,11 @@ def table_rows(table):
         yield from zip(*columns)
 
 
+def country_codes(country):
+    """Eén download kan meer landen dekken, zoals Guernsey en Jersey."""
+    return sorted({code.lower() for download in country["downloads"] for code in download.get("codes", [country["country"]])})
+
+
 def build(country, release, work, out):
     import numpy
     import pyarrow
@@ -462,10 +468,12 @@ def build(country, release, work, out):
     from build import border, fetch_borders
     from offline import entry
     code = country["country"]
-    tables = [] if code in OSM_ONLY else overture_addresses(code, release)
+    downloads, codes = country["downloads"], country_codes(country)
+    is_open = code in CREDITS
+    tables = overture_addresses(code, release) if is_open else []
     # De plaatsen en de wegen zonder adressen komen uit OpenStreetMap.
-    credits = [OSM_CREDIT] if code in OSM_ONLY else [CREDITS[code], OSM_CREDIT]
-    for area in OSM_AREAS.get(code, ()):
+    credits = [CREDITS[code], OSM_CREDIT] if is_open else [OSM_CREDIT]
+    for area in OSM_AREAS.get(code, ()) if is_open else sorted({area for d in downloads for area in d["areas"]}):
         tables += osm_addresses(area, work)
     table = pyarrow.concat_tables(table.cast(osm_schema(pyarrow)) for table in tables)
     # Namen eerst gelijk trekken, zodat een straat na het sorteren bij elkaar staat.
@@ -473,13 +481,16 @@ def build(country, release, work, out):
         column = table[name].combine_chunks().dictionary_encode()
         tidied = pyarrow.array([tidy(value) for value in column.dictionary.to_pylist()], pyarrow.string())
         table = table.set_column(table.schema.get_field_index(name), name, tidied.take(column.indices))
-    places, roads = villages(code, release), overture_roads(code, release)
-    if len(country["downloads"]) > 1:
+    places = sorted((place for part in codes for place in villages(part, release)), key=by_size)
+    roads = [road for part in codes for road in overture_roads(part, release)]
+    # Bij Ierland hoort alleen het noorden van GB.
+    needs_clipping = len(downloads) > 1 or len(codes) > 1
+    if needs_clipping:
         fetch_borders([country], work)
 
-    for download in country["downloads"]:
+    for download in downloads:
         part, near, named = table, places, roads
-        if len(country["downloads"]) > 1:
+        if needs_clipping:
             area = border(download, work)
             shapely.prepare(area)
             inside = shapely.contains_xy(area, table["x"].to_numpy() / SCALE, table["y"].to_numpy() / SCALE)
