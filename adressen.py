@@ -22,7 +22,6 @@ Een stuk van huizen bevat per straat: naam, aantal postcodes en per postcode: po
 verschil met het vorige nummer, de toevoeging en het verschil met de vorige plek.
 """
 import argparse
-import hashlib
 import json
 import re
 import struct
@@ -324,17 +323,21 @@ CREDITS = {
 }
 
 
-def overture(theme, release):
-    import pyarrow.dataset
-    import pyarrow.fs
+def storage():
     import os
+    import pyarrow.fs
     options = {"anonymous": True, "region": "us-west-2"}
     # Achter een proxy gebruikt pyarrow de instellingen uit de omgeving niet vanzelf.
     if proxy := os.environ.get("HTTPS_PROXY"):
         options["proxy_options"] = proxy
     if bundle := os.environ.get("SSL_CERT_FILE"):
         options["tls_ca_file_path"] = bundle
-    return pyarrow.dataset.dataset(f"{OVERTURE}/{release}/{theme}", filesystem=pyarrow.fs.S3FileSystem(**options), format="parquet")
+    return pyarrow.fs.S3FileSystem(**options)
+
+
+def overture(theme, release):
+    import pyarrow.dataset
+    return pyarrow.dataset.dataset(f"{OVERTURE}/{release}/{theme}", filesystem=storage(), format="parquet")
 
 
 def points(column):
@@ -457,6 +460,7 @@ def build(country, release, work, out):
     import pyarrow
     import shapely
     from build import border, fetch_borders
+    from offline import entry
     code = country["country"]
     tables = [] if code in OSM_ONLY else overture_addresses(code, release)
     # De plaatsen en de wegen zonder adressen komen uit OpenStreetMap.
@@ -485,16 +489,22 @@ def build(country, release, work, out):
         part = part.sort_by([("town", "ascending"), ("street", "ascending")])
         target = out / f"{download['id']}.adressen"
         header = write_index(group_rows(table_rows(part)), near, code, target, credits, release, named)
-        data = target.read_bytes()
-        print(f"{download['id']}: {header['adressen']} adressen in {header['straten']} straten, {len(data) / 1e6:.1f} MB", flush=True)
-        yield {"region": download["id"], "kind": "addresses", "version": release, "bytes": len(data),
-               "sha256": hashlib.sha256(data).hexdigest(), "credits": credits}
+        print(f"{download['id']}: {header['adressen']} adressen in {header['straten']} straten, "
+              f"{target.stat().st_size / 1e6:.1f} MB", flush=True)
+        # Een nieuwe versie van Overture krijgt een nieuwe naam; de app vergelijkt versies als getallen.
+        entry(target, download["id"], "addresses", release.replace("-", "."), credits, out)
+
+
+def latest_release():
+    from pyarrow import fs
+    folders = storage().get_file_info(fs.FileSelector(OVERTURE))
+    return max(folder.base_name for folder in folders if re.fullmatch(r"\d{4}-\d\d-\d\d\.\d+", folder.base_name))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--only", help="landcodes, met komma's")
-    parser.add_argument("--release", required=True, help="versie van Overture Maps, bijvoorbeeld 2026-12-16.0")
+    parser.add_argument("--release", help="versie van Overture Maps, bijvoorbeeld 2026-12-16.0 (standaard de nieuwste)")
     parser.add_argument("--work", type=Path, default=HERE / "work")
     parser.add_argument("--out", type=Path, default=HERE / "dist")
     args = parser.parse_args()
@@ -504,8 +514,7 @@ def main():
     countries = json.loads((HERE / "regions.json").read_text())
     for country in countries:
         if only is None or country["country"] in only:
-            for entry in build(country, args.release, args.work, args.out):
-                (args.out / f"{entry['region']}.adressen.json").write_text(json.dumps(entry, ensure_ascii=False))
+            build(country, args.release or latest_release(), args.work, args.out)
 
 
 if __name__ == "__main__":

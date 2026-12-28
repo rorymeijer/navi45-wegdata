@@ -1,0 +1,165 @@
+name: Kaart en adressen
+
+on:
+  workflow_dispatch:
+    inputs:
+      landen:
+        description: "Alleen deze landen, bijvoorbeeld nl,be,de (leeg = alle landen)"
+        default: ""
+  push:
+    # Een proef met kleine landen op een eigen branch. Alleen main zet iets online.
+    branches: ["claude/**"]
+    paths: ["Kaart.java", "kaart.py", "adressen.py", "offline.py", ".github/workflows/offline.yml"]
+  schedule:
+    # Na de wegdata, die op de 2e en 3e wordt gemaakt.
+    - cron: "0 3 5 * *"
+
+permissions:
+  contents: write
+
+concurrency: offline-${{ github.ref }}
+
+env:
+  PLANETILER: "0.9.3"
+  LANDEN: ${{ github.event_name == 'push' && 'nl,lu' || inputs.landen }}
+
+jobs:
+  voorbereiden:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      landen: ${{ steps.keuze.outputs.landen }}
+      kaarten: ${{ steps.keuze.outputs.kaarten }}
+      maand: ${{ steps.keuze.outputs.maand }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testen en landen kiezen
+        id: keuze
+        run: |
+          python3 -m unittest tests.test_adressen tests.test_offline
+          python3 - <<'E' >> "$GITHUB_OUTPUT"
+          import json, os
+          only = [code for code in os.environ["LANDEN"].split(",") if code]
+          countries = [c for c in json.load(open("regions.json")) if not only or c["country"] in only]
+          print("landen=" + json.dumps([c["country"] for c in countries]))
+          print("kaarten=" + json.dumps([d["id"] for c in countries for d in c["downloads"]]))
+          E
+          echo "maand=$(date -u +%Y.%m)" >> "$GITHUB_OUTPUT"
+      # Eén keer per maand ophalen en dan voor alle landen gebruiken.
+      - uses: actions/cache@v4
+        id: gereedschap
+        with:
+          path: gereedschap
+          key: gereedschap-${{ env.PLANETILER }}-${{ steps.keuze.outputs.maand }}
+      - name: Planetiler en zee ophalen
+        if: steps.gereedschap.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p gereedschap
+          curl -fsSL --retry 5 --retry-all-errors -o gereedschap/planetiler.jar \
+            "https://github.com/onthegomap/planetiler/releases/download/v$PLANETILER/planetiler.jar"
+          curl -fsSL --retry 5 --retry-all-errors -o gereedschap/zee.zip \
+            https://osmdata.openstreetmap.de/download/water-polygons-split-3857.zip
+          sha256sum gereedschap/*; ls -l gereedschap
+
+  kaart:
+    needs: voorbereiden
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      # Niet te veel tegelijk, anders weigert Geofabrik.
+      max-parallel: 6
+      matrix:
+        id: ${{ fromJSON(needs.voorbereiden.outputs.kaarten) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: gereedschap
+          key: gereedschap-${{ env.PLANETILER }}-${{ needs.voorbereiden.outputs.maand }}
+          fail-on-cache-miss: true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Kaart maken
+        env:
+          ID: ${{ matrix.id }}
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install -q -r requirements.txt
+          set -o pipefail
+          python kaart.py "$ID" --planetiler gereedschap/planetiler.jar --zee gereedschap/zee.zip 2>&1 | tee bouw.log |
+            grep --line-buffered -vE ' DEB | read: \[| -  ' || { tail -80 bouw.log; exit 1; }
+          grep -A14 'Max tile sizes' bouw.log | tail -14 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaart-${{ matrix.id }}
+          path: dist
+          retention-days: 3
+          compression-level: 0
+
+  adressen:
+    needs: voorbereiden
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        land: ${{ fromJSON(needs.voorbereiden.outputs.landen) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Adressen maken
+        env:
+          LAND: ${{ matrix.land }}
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install -q -r requirements.txt
+          python adressen.py --only "$LAND"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: adressen-${{ matrix.land }}
+          path: dist
+          retention-days: 3
+          compression-level: 0
+
+  publiceren:
+    needs: [kaart, adressen]
+    # Een land dat mislukt houdt de andere niet tegen; zijn vorige bestand blijft staan.
+    if: github.ref == 'refs/heads/main' && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Online zetten
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
+          # Nooit `latest`: daar zoekt de app de wegdata.
+          gh release view offline >/dev/null 2>&1 ||
+            gh release create offline --latest=false --title "Kaart en adressen" \
+              --notes "Voor Navi45, elke maand ververst. © OpenStreetMap-bijdragers (ODbL). Adressen: zie de bronnen in offline.json."
+          gh release download offline --pattern offline.json --output vorige.json || true
+          mkdir -p dist
+          # Per bestand ophalen en doorzetten, want samen past het niet op de schijf.
+          for naam in $(gh api --paginate "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].name'); do
+            gh run download "$GITHUB_RUN_ID" --name "$naam" --dir deel
+            mv deel/*.json dist/
+            gh release upload offline deel/* --clobber
+            rm -r deel
+          done
+          python3 offline.py lijst --base-url "https://github.com/$GH_REPO/releases/download/offline" --vorige vorige.json --uit offline.json
+          gh release upload offline offline.json --clobber
+          gh release view offline --json assets --jq '.assets[].name' > namen
+          python3 offline.py oud --vorige vorige.json --nieuw offline.json --namen namen |
+            xargs -r -I{} gh release delete-asset offline {} --yes

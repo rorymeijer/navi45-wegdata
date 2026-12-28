@@ -43,6 +43,17 @@ De workflow *Laadpunten en afsluitingen* maakt vier keer per dag twee kleine bes
 in de vaste release `verkeer`. `verkeer.py` beschrijft de indeling. Afsluitingen gaan drie dagen vooruit, zodat de app ook
 zonder internet nog weet welke wegen dicht zijn. Alleen Nederland. Levert NDW te weinig, dan blijven de vorige bestanden staan.
 
+## Kaart en adressen
+
+De workflow *Kaart en adressen* maakt elke maand per download uit `regions.json` een kaart en een adresbestand, zodat
+Navi45 ook daarvoor geen internet nodig heeft. Alles staat in de vaste release `offline`; `offline.json` is de lijst.
+
+- `Kaart.java` bepaalt wat er op de kaart staat. [Planetiler](https://github.com/onthegomap/planetiler) maakt daar met
+  `kaart.py` PMTiles van, uit OpenStreetMap.
+- `adressen.py` beschrijft de indeling en de bronnen van de adressen.
+
+Buiten main gaat er niets online; de bestanden staan dan een paar dagen bij de run.
+
 ## Zelf draaien
 
 ```sh
@@ -54,6 +65,8 @@ python build.py --version test --base-url https://example.com --only nl,be,de
 ## Licentie van de data
 
 © OpenStreetMap-bijdragers, beschikbaar onder de [Open Database License](https://www.openstreetmap.org/copyright).
+
+De adressen komen uit [Overture Maps](https://docs.overturemaps.org/attribution/); elk adresbestand noemt zijn bronnen.
 
 `c9-wegen.csv` is samengesteld met gegevens van:
 
