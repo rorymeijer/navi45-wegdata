@@ -92,5 +92,6 @@ jobs:
       - name: Oude versies opruimen
         if: steps.eerder.outputs.klaar != 'ja' && (github.event_name == 'schedule' || inputs.publiceren)
         run: |
-          gh release list --limit 50 --exclude-drafts --json tagName --jq '.[3:][].tagName' |
+          # De release `verkeer` hoort bij verkeer.yml en blijft staan.
+          gh release list --limit 50 --exclude-drafts --json tagName --jq 'map(select(.tagName != "verkeer"))[3:][].tagName' |
             xargs -r -I{} gh release delete {} --yes --cleanup-tag
