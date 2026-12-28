@@ -221,7 +221,8 @@ def main():
     parser.add_argument("--version", required=True, help="versie van de wegdata, bijvoorbeeld 2027.01.02")
     parser.add_argument("--base-url", required=True, help="adres waar de bestanden online komen te staan")
     parser.add_argument("--only", help="alleen deze landen, bijvoorbeeld nl,be,lu")
-    parser.add_argument("--step", choices=["map", "network"], help="alleen de kaart voorbereiden, of daarmee verdergaan")
+    parser.add_argument("--step", choices=["roads", "map", "network"],
+                        help="alleen de wegen ophalen, de kaart voorbereiden, of daarmee verdergaan")
     parser.add_argument("--work", type=Path, default=Path("work"))
     parser.add_argument("--cache", type=Path, default=Path("kaarten"), help="map met opgehaalde kaarten; leegmaken om te verversen")
     parser.add_argument("--out", type=Path, default=Path("dist"))
@@ -236,6 +237,10 @@ def main():
             shutil.rmtree(folder, ignore_errors=True)
             folder.mkdir(parents=True)
         args.cache.mkdir(parents=True, exist_ok=True)
+        if args.step == "roads":
+            for country in countries:
+                fetch_roads(country, work, args.cache.resolve())
+            return
         fetch_borders(countries, work)
         prepare_map(countries, work, args.cache.resolve())
         if args.step == "map":

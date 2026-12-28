@@ -29,8 +29,10 @@ class BrommobielTest(unittest.TestCase):
         self.assert_closed("be", **road)
         self.assert_closed("es", **road)
 
-    def test_italiaanse_snelle_wegen(self):
-        self.assert_closed("it", highway="trunk")
+    def test_landen_waar_trunk_een_autoweg_is(self):
+        for country in ("it", "dk", "hu"):
+            self.assert_closed(country, highway="trunk")
+            self.assert_closed(country, highway="trunk_link")
         self.assertIsNone(translate({"highway": "trunk"}, "fr"))
 
     def test_poolse_ekspresowe_wegen(self):
@@ -41,11 +43,10 @@ class BrommobielTest(unittest.TestCase):
             self.assertIsNone(translate(tags, "pl"))
         self.assertIsNone(translate({"highway": "trunk", "ref": "S7"}, "se"))
 
-    def test_snelwegnummers_in_slowakije_en_hongarije(self):
+    def test_snelwegnummers_in_slowakije_en_slovenie(self):
         self.assert_closed("sk", highway="trunk", ref="R1")
-        self.assert_closed("hu", highway="trunk", ref="M85")
-        self.assert_closed("hu", highway="trunk_link", ref="M85;85")
-        for country, ref in (("sk", "18"), ("hu", "85"), ("cz", "35"), ("dk", "O1"), ("de", "R1")):
+        self.assert_closed("si", highway="trunk", ref="H4")
+        for country, ref in (("sk", "18"), ("cz", "35"), ("si", "6"), ("de", "R1")):
             self.assertIsNone(translate({"highway": "trunk", "ref": ref}, country))
 
     def test_autowegen_in_noord_europa(self):

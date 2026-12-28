@@ -38,8 +38,13 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
 - Slowakije: diaľnica alleen vanaf 80 km/u, cesta pre motorové vozidlá vanaf 60 km/u (wet 8/2009 § 35 en 37). Een
   rýchlostná cesta (R-weg) staat als `trunk` in de kaart, dus daar telt het wegnummer.
   https://static.slov-lex.sk/pdf/SK/ZZ/2009/8/ZZ_2009_8_20260101.pdf
-- Hongarije: autópálya en autóút alleen voor voertuigen die 60 km/u halen (KRESZ § 37). Ook hier telt het wegnummer (M).
+- Hongarije: autópálya en autóút alleen voor voertuigen die 60 km/u halen (KRESZ § 37).
   https://njt.jog.gov.hu/jogszabaly/1975-1-20-24
+- Slovenië: avtocesta en hitra cesta (H-wegen) alleen voor voertuigen die harder kunnen dan 60 km/u (ZPrCP art. 30).
+  http://www.prometni-vestnik.si/wp-content/uploads/2019/07/Zakon-o-pravilih-cestnega-prometa.pdf
+- Ook in Bulgarije, Ierland, Litouwen, Moldavië, Montenegro en Servië is de snelweg verboden, en waar die bestaat ook de
+  autoweg. Bronnen per land: https://claude.ai/artifact/872asnFxpzkNQ7bpKFxwaC
+- Verenigd Koninkrijk en Bosnië: mogelijk geen wettelijk verbod, maar snelwegen worden toch gemeden.
 - Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
@@ -53,11 +58,13 @@ PATHS = {"cycleway", "footway", "path", "pedestrian", "bridleway", "steps"}
 SIGN_C9 = re.compile(r"(?<![A-Z0-9])C0?9(?![0-9])", re.IGNORECASE)
 # In deze landen geldt een verbod voor bromfietsen niet voor een brommobiel.
 MOPED_BAN_IS_SEPARATE = {"nl", "de"}
-OWN_RULES = MOPED_BAN_IS_SEPARATE | {"it", "no", "pl", "sk", "hu"}
+# Hier staat `trunk` in de kaart voor de autowegen zelf. https://wiki.openstreetmap.org/wiki/Highway:International_equivalence
+TRUNK_IS_MOTORROAD = {"it", "dk", "hu"}
+OWN_RULES = MOPED_BAN_IS_SEPARATE | TRUNK_IS_MOTORROAD | {"no", "pl", "sk", "si"}
 PUBLIC_ROADS = {road + link for road in ("trunk", "primary", "secondary", "tertiary") for link in ("", "_link")}
-# Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R- en Hongaarse M-wegen.
+# Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R- en Sloveense H-wegen.
 EXPRESSWAY = {country: re.compile(rf"(?:^|;)\s*{letter}\d+[a-z]?\s*(?:;|$)")
-              for country, letter in {"pl": "S", "sk": "R", "hu": "M"}.items()}
+              for country, letter in {"pl": "S", "sk": "R", "si": "H"}.items()}
 
 
 def translate(tags, country):
@@ -90,7 +97,7 @@ def translate(tags, country):
 def is_forbidden(tags, country):
     if tags.get("microcar") in FORBIDDEN or tags.get("motorroad") == "yes" or tags["highway"] in PATHS:
         return True
-    if country == "it" and tags["highway"] in ("trunk", "trunk_link"):
+    if country in TRUNK_IS_MOTORROAD and tags["highway"] in ("trunk", "trunk_link"):
         return True
     if country in EXPRESSWAY and EXPRESSWAY[country].search(tags.get("ref", "")):
         return True

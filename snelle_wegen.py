@@ -23,8 +23,8 @@ def is_fast(tags):
 
 
 def measure(source, country):
-    """Kilometers per wegnummer: (snel en open, gesloten). Een weg met twee rijbanen telt dubbel."""
-    fast_open, closed = Counter(), Counter()
+    """Kilometers per wegnummer: (snel en open, open trunk, gesloten). Een weg met twee rijbanen telt dubbel."""
+    fast_open, open_trunk, closed = Counter(), Counter(), Counter()
     for way in brommobiel.ways(source).with_locations():
         tags = {tag.k: tag.v for tag in way.tags}
         if tags.get("highway") not in BIG_ROADS:
@@ -32,15 +32,18 @@ def measure(source, country):
         name = f"{tags.get('ref', 'zonder nummer')} ({tags['highway']})"
         if brommobiel.is_forbidden(tags, country):
             closed[name] += osmium.geom.haversine_distance(way.nodes) / 1000
-        elif is_fast(tags):
+            continue
+        if is_fast(tags):
             fast_open[name] += osmium.geom.haversine_distance(way.nodes) / 1000
-    return fast_open, closed
+        if tags["highway"] == "trunk":
+            open_trunk[name] += osmium.geom.haversine_distance(way.nodes) / 1000
+    return fast_open, open_trunk, closed
 
 
 def main():
     for path in map(Path, sys.argv[1:]):
         country = path.name.split(".")[0]
-        for title, roads in zip((f"snel ({FAST}+) en open", "gesloten"), measure(path, country)):
+        for title, roads in zip((f"snel ({FAST}+) en open", "alle open trunk", "gesloten"), measure(path, country)):
             print(f"{country}: {title}, {sum(roads.values()):.0f} km", flush=True)
             for name, length in roads.most_common(SHOWN):
                 print(f"  {length:.0f} km {name}", flush=True)
