@@ -1,0 +1,25 @@
+name: Diagnose (tijdelijk)
+on:
+  push:
+    branches: [claude/project-thread-2eyhna]
+    paths: [".github/workflows/diagnose.yml", "diagnose.py"]
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
+          pip install -q -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: kaarten
+          key: geen
+          restore-keys: proef-se-fi-no-
+      - run: python diagnose.py 2>&1 | grep -vE '^20[0-9]{2}-|\[0m'
