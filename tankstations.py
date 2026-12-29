@@ -55,6 +55,20 @@ def is_usable(tags):
     return not sold or any(FOR_CARS.match(key) for key in sold)
 
 
+def is_closed(tags):
+    """Of deze weg dicht is voor een auto. Het preciezere verbod gaat voor, en `microcar` gaat overal boven."""
+    if tags.get("microcar") in brommobiel.ALLOWED:
+        return False
+    access = next((tags[key] for key in ("motorcar", "motor_vehicle", "vehicle", "access") if key in tags), "yes")
+    return access in CLOSED
+
+
+def between(start, end):
+    """Extra punten op een lang recht stuk, zodat de weg ook halverwege in de buurt van een tankstation ligt."""
+    steps = int(max(abs(end[0] - start[0]), abs(end[1] - start[1])) / CELL_DEGREES)
+    return [tuple(start[axis] + (end[axis] - start[axis]) * step / (steps + 1) for axis in (0, 1)) for step in range(1, steps + 1)]
+
+
 def flags(tags):
     result = 0
     if tags.get("fuel:diesel") == "no":
@@ -104,10 +118,10 @@ class Roads:
     def __init__(self, source, country):
         self.names, allowed, lengths = [], array("b"), array("d")
         nodes, ways, longitudes, latitudes = array("q"), array("l"), array("d"), array("d")
+        extra = 0
         for way in brommobiel.ways(source).with_locations():
             tags = {tag.k: tag.v for tag in way.tags}
-            if tags.get("highway") not in ROADS or tags.get("microcar") not in brommobiel.ALLOWED and (
-                    tags.get("access") in CLOSED or tags.get("motor_vehicle") in CLOSED):
+            if tags.get("highway") not in ROADS or is_closed(tags):
                 continue
             points = [(node.ref, node.lon, node.lat) for node in way.nodes if node.location.valid()]
             if len(points) < 2:
@@ -117,11 +131,20 @@ class Roads:
             allowed.append(not is_motorway and not brommobiel.is_forbidden(tags, country))
             self.names.append("" if tags["highway"] == "service" else tags.get("name") or tags.get("ref") or "")
             lengths.append(osmium.geom.haversine_distance(way.nodes))
+            previous = None
             for ref, longitude, latitude in points:
+                for place in between(previous, (longitude, latitude)) if previous else ():
+                    # Een eigen nummer, want hier is geen kruising.
+                    extra -= 1
+                    nodes.append(extra)
+                    ways.append(number)
+                    longitudes.append(place[0])
+                    latitudes.append(place[1])
                 nodes.append(ref)
                 ways.append(number)
                 longitudes.append(longitude)
                 latitudes.append(latitude)
+                previous = (longitude, latitude)
         self.allowed = np.array(allowed, dtype=bool)
         self.ways = np.array(ways, dtype=np.int64)
         self.points = np.column_stack([np.array(longitudes), np.array(latitudes)])
