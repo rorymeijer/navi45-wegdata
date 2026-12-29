@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lijst van alle bestanden waarmee Navi45 zonder internet werkt, naast de wegdata: kaart en adressen.
+"""Lijst van alle bestanden waarmee Navi45 zonder internet werkt, naast de wegdata: kaart, adressen en tankstations.
 
 De bestanden staan in de vaste release `offline`. De versie zit in de naam, dus een nieuw bestand vervangt nooit een oud
 bestand terwijl iemand het downloadt. Pas als alles er staat, wordt de lijst offline.json vervangen.
@@ -16,6 +16,8 @@ FORMAT_VERSION = 1
 # Een bestand op GitHub mag geen 2 GB zijn. In één deel kan de app een kaart ook van internet lezen, als hij nog niet binnen is.
 MAX_PART_BYTES = 1_900_000_000
 CHUNK = 4 * 1024 * 1024
+# Een soort die een oudere app niet kent, slaat die app over.
+EXTENSIONS = {"map": "kaart", "addresses": "adressen", "fuel": "tanken"}
 
 
 def entry(source, region, kind, version, credits, out, limit=MAX_PART_BYTES, bounds=None):
@@ -23,7 +25,7 @@ def entry(source, region, kind, version, credits, out, limit=MAX_PART_BYTES, bou
     parts = []
     with source.open("rb") as data:
         while True:
-            target = out / f"{region}-{version}.{'kaart' if kind == 'map' else 'adressen'}.{len(parts)}"
+            target = out / f"{region}-{version}.{EXTENSIONS[kind]}.{len(parts)}"
             size, digest = 0, hashlib.sha256()
             with target.open("wb") as output:
                 while size < limit and (chunk := data.read(min(CHUNK, limit - size))):
