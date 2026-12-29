@@ -39,6 +39,7 @@ SMALLEST_NETWORK_METERS = 5_000
 FARTHEST_METERS = 200
 FARTHEST_NAMED_METERS = 100
 CELL_DEGREES = 0.005
+SAMPLES = 25
 FOR_CARS = re.compile(r"fuel:(diesel|GTL|biodiesel|octane|e5|e10|e85)", re.I)
 METERS_PER_DEGREE = 111_320
 
@@ -234,9 +235,17 @@ def make(source, region, country, version, out, work):
     found = read_stations(small)
     roads = Roads(small, country)
     small.unlink()
-    content = table(reachable_stations(found, roads), datetime.datetime.now(datetime.timezone.utc))
+    kept = reachable_stations(found, roads)
+    content = table(kept, datetime.datetime.now(datetime.timezone.utc))
     count = len(content["lat"])
-    print(f"{region}: {count} van {len(found)} tankstations bereikbaar", flush=True)
+    print(f"{region}: {len(kept)} van {len(found)} tankstations bereikbaar, {count} zonder dubbele", flush=True)
+    print(f"{region}: {sum(not item['name'] for item in kept)} zonder naam, {sum(not item['street'] for item in kept)} zonder straat, "
+          f"{sum(item['flags'] & DAY_AND_NIGHT > 0 for item in kept)} dag en nacht open", flush=True)
+    # Een steekproef van wat afvalt en wat blijft, om na te kijken op de kaart.
+    names = {id(item) for item in kept}
+    for title, items in (("valt af", [item for item in found if id(item) not in names]), ("blijft", kept)):
+        for item in items[::max(1, len(items) // SAMPLES)][:SAMPLES]:
+            print(f"  {title}: {item['lat']:.5f},{item['lon']:.5f} {item['name']} | {item['street']} | {item['place']}", flush=True)
     if count:
         target = work / f"{region}.tanken"
         target.write_bytes(pack(content))
