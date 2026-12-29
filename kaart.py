@@ -7,10 +7,12 @@ Voorbeeld:
 import argparse
 import datetime
 import json
+import traceback
 from pathlib import Path
 
 import shapely
 
+import tankstations
 from build import GEOFABRIK, HERE, border, fetch, poly_path, run
 from offline import entry
 
@@ -18,11 +20,11 @@ from offline import entry
 MARGIN_DEGREES = 0.03
 
 
-def find_download(name):
+def find(name):
     for country in json.loads((HERE / "regions.json").read_text()):
         for download in country["downloads"]:
             if download["id"] == name:
-                return download
+                return country, download
     raise SystemExit(f"{name} staat niet in regions.json")
 
 
@@ -62,8 +64,13 @@ def main():
     args.work.mkdir(parents=True, exist_ok=True)
     args.out.mkdir(parents=True, exist_ok=True)
 
-    download = find_download(args.id)
+    country, download = find(args.id)
     source = fetch_map(download, args.work)
+    try:
+        tankstations.make(source, args.id, country["country"], args.version, args.out, args.work)
+    except Exception:
+        # De kaart is belangrijker; de vorige lijst met tankstations blijft staan.
+        traceback.print_exc()
     area = args.work / f"{args.id}-kaart.poly"
     outline = border(download, args.work)
     write_poly(outline.buffer(MARGIN_DEGREES).simplify(0.005), area)

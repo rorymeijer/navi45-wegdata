@@ -6,10 +6,15 @@ on:
       landen:
         description: "Alleen deze landen, bijvoorbeeld nl,be,de (leeg = alle landen)"
         default: ""
+      soort:
+        description: "Wat er gemaakt wordt"
+        type: choice
+        options: [alles, tankstations]
+        default: alles
   push:
     # Een proef op een eigen branch. Alleen main zet iets online.
     branches: ["claude/**"]
-    paths: ["Kaart.java", "kaart.py", "adressen.py", "offline.py", ".github/workflows/offline.yml"]
+    paths: ["Kaart.java", "kaart.py", "adressen.py", "tankstations.py", "offline.py", ".github/workflows/offline.yml"]
   schedule:
     # Na de wegdata, die op de 2e en 3e wordt gemaakt.
     - cron: "0 3 5 * *"
@@ -88,10 +93,16 @@ jobs:
       - name: Kaart maken
         env:
           ID: ${{ matrix.id }}
+          SOORT: ${{ inputs.soort }}
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
           pip install -q -r requirements.txt
+          python -m unittest tests.test_tankstations
+          if [ "$SOORT" = tankstations ]; then
+            python tankstations.py "$ID"
+            exit 0
+          fi
           set -o pipefail
           python kaart.py "$ID" --planetiler gereedschap/planetiler.jar --zee gereedschap/zee.zip 2>&1 | tee bouw.log |
             grep --line-buffered -vE ' DEB | read: \[| -  ' || { tail -80 bouw.log; exit 1; }
@@ -105,6 +116,7 @@ jobs:
 
   adressen:
     needs: voorbereiden
+    if: inputs.soort != 'tankstations'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     strategy:
