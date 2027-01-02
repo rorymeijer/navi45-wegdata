@@ -51,6 +51,9 @@ Navi45 ook daarvoor geen internet nodig heeft. Alles staat in de vaste release `
 - `Kaart.java` bepaalt wat er op de kaart staat. [Planetiler](https://github.com/onthegomap/planetiler) maakt daar met
   `kaart.py` PMTiles van, uit OpenStreetMap.
 - `adressen.py` beschrijft de indeling en de bronnen van de adressen.
+- `tankstations.py` maakt uit dezelfde kaart een lijst met tankstations waar een brommobiel kan komen, dus zonder die langs
+  de snelweg. Kies bij *Run workflow* de soort *tankstations* om alleen die te maken; kaarten en adressen blijven dan gelijk.
+  Oudere versies van de app slaan deze soort over.
 
 Buiten main gaat er niets online; de bestanden staan dan een paar dagen bij de run.
 
