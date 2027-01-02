@@ -1,0 +1,16 @@
+[
+  {"country": "us-fl", "name": "Florida", "continent": "north-america", "source": "us/florida", "downloads": [
+    {"id": "us-fl", "areas": ["us/florida"], "codes": ["US"], "names": {"nl": "Florida", "en": "Florida", "de": "Florida"}}
+  ], "routes": [
+    {"name": "Key West: Mallory Square - Smathers Beach", "points": [[24.5596, -81.8074], [24.5520, -81.7700]], "maxKilometers": 10},
+    {"name": "The Villages: Spanish Springs - Lake Sumter Landing", "points": [[28.9375, -81.9535], [28.9087, -81.9745]], "maxKilometers": 12},
+    {"name": "Miami Beach: South Pointe - Bal Harbour", "points": [[25.7690, -80.1340], [25.8910, -80.1250]], "maxKilometers": 25},
+    {"name": "Naples: 5th Avenue - Vanderbilt Beach", "points": [[26.1420, -81.7950], [26.2530, -81.8200]], "maxKilometers": 25},
+    {"name": "St. Petersburg - Gulfport", "points": [[27.7725, -82.6360], [27.7390, -82.7070]], "maxKilometers": 18},
+    {"name": "Tampa: centrum - Ybor City", "points": [[27.9477, -82.4584], [27.9600, -82.4380]], "maxKilometers": 8},
+    {"name": "Orlando - Winter Park", "points": [[28.5400, -81.3790], [28.5980, -81.3510]], "maxKilometers": 15},
+    {"name": "Jacksonville Beach - Atlantic Beach", "points": [[30.2900, -81.3920], [30.3340, -81.3980]], "maxKilometers": 10},
+    {"name": "Miami - Fort Lauderdale", "points": [[25.7743, -80.1937], [26.1224, -80.1373]], "maxKilometers": 70},
+    {"name": "Orlando - Tampa", "points": [[28.5400, -81.3790], [27.9477, -82.4584]], "maxKilometers": 200}
+  ]}
+]

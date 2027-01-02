@@ -18,9 +18,10 @@ import valhalla
 
 import brommobiel
 import c9
+import landen
 
 HERE = Path(__file__).resolve().parent
-GEOFABRIK = "https://download.geofabrik.de/europe"
+GEOFABRIK = "https://download.geofabrik.de"
 FORMAT_VERSION = 1
 # Elk deel is een volledige tar. Kleine delen houden de tijdelijke ruimte op het toestel klein.
 MAX_PART_BYTES = 500_000_000
@@ -38,6 +39,10 @@ def fetch(url, target):
     run("curl", "-fsSL", "--connect-timeout", "30", "--speed-limit", "10000", "--speed-time", "60", "--retry", "5", "--retry-all-errors", "--retry-delay", "60", "-o", target, url)
 
 
+def geofabrik(country, path):
+    return f"{GEOFABRIK}/{country.get('continent', 'europe')}/{path}"
+
+
 def fetch_roads(country, work, cache):
     """Geeft de wegen van een land. Een eerder bewaarde kaart hoeft niet opnieuw bij Geofabrik te worden gehaald."""
     code = country["country"]
@@ -46,7 +51,7 @@ def fetch_roads(country, work, cache):
         print(f"{code}: bewaarde kaart gebruikt", flush=True)
         return roads
     raw, small = work / "raw.osm.pbf", work / "small.osm.pbf"
-    fetch(f"{GEOFABRIK}/{country['source']}-latest.osm.pbf", raw)
+    fetch(geofabrik(country, f"{country['source']}-latest.osm.pbf"), raw)
     run("osmium", "tags-filter", "--no-progress", "--overwrite", "-o", small, "--expressions", HERE / "wegen.txt", raw)
     print(f"{code}: {raw.stat().st_size / 1e6:.0f} MB kaart, {small.stat().st_size / 1e6:.0f} MB wegen", flush=True)
     raw.unlink()
@@ -101,7 +106,7 @@ def fetch_borders(countries, work):
     for country in countries:
         for download in country["downloads"]:
             for area in download["areas"]:
-                fetch(f"{GEOFABRIK}/{area}.poly", poly_path(area, work))
+                fetch(geofabrik(country, f"{area}.poly"), poly_path(area, work))
 
 
 def border(download, work):
@@ -174,11 +179,13 @@ def find_route(actor, costing, points):
     })))["trip"]
 
 
-def check_routes(country_tiles, config, tiles, work):
+def check_routes(country_tiles, config, tiles, work, trials=()):
     """Test elke rit met precies de landen die een gebruiker ervoor downloadt."""
     routes = json.loads((HERE / "routes.json").read_text())
+    # Ritten in een proefgebied laten alleen zien wat er kan; ze keuren de rest niet af.
+    trial_routes = [{**route, "countries": [area["country"]], "trial": True} for area in trials for route in area["routes"]]
     problems = []
-    for route in routes["possible"] + routes["detour"]:
+    for route in routes["possible"] + routes["detour"] + trial_routes:
         if not set(route["countries"]) <= set(country_tiles):
             continue
         folder = work / "check"
@@ -210,8 +217,8 @@ def check_routes(country_tiles, config, tiles, work):
         else:
             good = min(lengths, default=float("inf")) <= route["maxKilometers"]
         line = f"{route['name']}: {', '.join(answers)}"
-        print(f"{'goed' if good else 'FOUT'}: {line}", flush=True)
-        if not good:
+        print(f"{'goed' if good else 'lukt niet' if route.get('trial') else 'FOUT'}: {line}", flush=True)
+        if not good and not route.get("trial"):
             problems.append(line)
     return problems
 
@@ -228,9 +235,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("dist"))
     args = parser.parse_args()
 
-    countries = json.loads((HERE / "regions.json").read_text())
-    if args.only:
-        countries = [country for country in countries if country["country"] in args.only.split(",")]
+    countries = landen.load(args.only)
     work, out = args.work.resolve(), args.out.resolve()
     if args.step != "network":
         for folder in (work, out):
@@ -258,7 +263,7 @@ def main():
         country["country"]: set().union(*(download_tiles[download["id"]] for download in country["downloads"]))
         for country in countries
     }
-    problems = check_routes(country_tiles, config, tiles, work)
+    problems = check_routes(country_tiles, config, tiles, work, [country for country in countries if country.get("trial")])
     catalog = {"formatVersion": FORMAT_VERSION, "regions": []}
     for country in countries:
         for download in country["downloads"]:

@@ -27,6 +27,13 @@ Mislukt de workflow meteen bij het downloaden, start hem dan opnieuw: Geofabrik 
 
 In heuvelachtige landen heeft het profiel *Vlak* hoogtedata nodig (`valhalla_build_elevation`). Die zit er nog niet in.
 
+## Een proefgebied
+
+`proefgebieden.json` bevat gebieden die nog niet in de app horen, zoals Florida. Ze gaan alleen mee als je ze bij *landen*
+noemt, bijvoorbeeld `us-fl`, en dan alleen op een eigen branch. Een andere Amerikaanse staat: voeg de staat daar toe en zet
+de hoogste toegestane limiet in `MAX_ROAD_SPEED` in `brommobiel.py`. `snelheden.py` laat in het logboek zien bij hoeveel
+wegen de limiet bekend is en hoe ver je komt.
+
 ## Regels voor brommobielen
 
 `brommobiel.py` past de regels toe voordat de wegdata wordt gemaakt. Bovenaan dat bestand staan de regels en de bronnen.

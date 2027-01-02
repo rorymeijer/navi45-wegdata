@@ -45,6 +45,9 @@ Overal: geen autosnelweg, autoweg, fietspad of voetpad.
 - Ook in Bulgarije, Ierland, Litouwen, Moldavië, Montenegro en Servië is de snelweg verboden, en waar die bestaat ook de
   autoweg. Bronnen per land: https://claude.ai/artifact/872asnFxpzkNQ7bpKFxwaC
 - Verenigd Koninkrijk en Bosnië: mogelijk geen wettelijk verbod, maar snelwegen worden toch gemeden.
+- Florida (proef): een low-speed vehicle mag alleen op wegen met een limiet tot en met 35 mph, en mag snellere wegen
+  kruisen. Gemeenten kunnen eigen wegen verbieden; dat staat hier niet in (Florida Statutes 316.2122).
+  https://www.flsenate.gov/Laws/Statutes/2026/0316.2122
 - Andere landen: niets bevestigd. Buiten Nederland en Duitsland geldt een verbod voor bromfietsen voor de zekerheid ook
   voor brommobielen.
 """
@@ -65,6 +68,19 @@ PUBLIC_ROADS = {road + link for road in ("trunk", "primary", "secondary", "terti
 # Wegnummers die alleen snelwegen en autowegen hebben: Poolse S-, Slowaakse R-, Sloveense H- en Kroatische A-wegen.
 EXPRESSWAY = {country: re.compile(rf"(?:^|;)\s*{letter}\d+[a-z]?\s*(?:;|$)")
               for country, letter in {"pl": "S", "sk": "R", "si": "H", "hr": "A"}.items()}
+
+# Amerikaanse staten: een low-speed vehicle mag alleen op wegen met hoogstens deze limiet, in mijl per uur. Kruisen mag wel.
+MAX_ROAD_SPEED = {"us-fl": 35}
+# Zonder limiet in de kaart alleen open waar vrijwel altijd 30 of lager geldt. Buiten de bebouwde kom is het namelijk 55.
+SLOW_WITHOUT_LIMIT = {"residential", "living_street", "service"}
+
+
+def speed_limit(tags):
+    """De hoogste limiet van een weg in mijl per uur, of None als die niet in de kaart staat."""
+    found = [float(number) * (1 if unit else 0.621371)
+             for key in ("maxspeed", "maxspeed:forward", "maxspeed:backward")
+             for number, unit in re.findall(r"(\d+(?:\.\d+)?)\s*(mph)?", tags.get(key, ""))]
+    return max(found, default=None)
 
 
 def translate(tags, country):
@@ -101,6 +117,10 @@ def is_forbidden(tags, country):
         return True
     if country in EXPRESSWAY and EXPRESSWAY[country].search(tags.get("ref", "")):
         return True
+    if country in MAX_ROAD_SPEED:
+        speed = speed_limit(tags)
+        if tags["highway"] not in SLOW_WITHOUT_LIMIT if speed is None else speed > MAX_ROAD_SPEED[country]:
+            return True
     if country not in MOPED_BAN_IS_SEPARATE:
         return tags.get("moped") == "no"
     if country != "nl":

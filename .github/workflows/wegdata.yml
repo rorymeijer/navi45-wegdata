@@ -46,8 +46,8 @@ jobs:
         run: |
           python3 - <<'E' >> "$GITHUB_OUTPUT"
           import json, os
-          only = [code for code in os.environ["LANDEN"].split(",") if code]
-          print("landen=" + json.dumps([c["country"] for c in json.load(open("regions.json")) if not only or c["country"] in only]))
+          import landen
+          print("landen=" + json.dumps([c["country"] for c in landen.load(os.environ["LANDEN"])]))
           E
           echo "maand=$(date -u +%Y.%m)" >> "$GITHUB_OUTPUT"
 
@@ -123,7 +123,9 @@ jobs:
             --base-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$VERSION"
       - name: Snelle wegen controleren (proef)
         if: github.ref != 'refs/heads/main'
-        run: python snelle_wegen.py kaarten/*.osm.pbf
+        run: |
+          python snelle_wegen.py kaarten/*.osm.pbf
+          for kaart in kaarten/us-*.osm.pbf; do [ ! -e "$kaart" ] || python snelheden.py "$kaart"; done
       - name: Wegennet maken en controleren
         env:
           LANDEN: ${{ inputs.landen }}
